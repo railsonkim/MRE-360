@@ -21,7 +21,9 @@ O MRE 360 trabalha **sempre com a Regional Sul** (37 municípios). A constante f
 - `/` – Painel gerencial (indicadores, resolução por nível, situação, fila, origem, régua de escalonamento e metas)
 - `/nova-demanda` – Cadastro de demandas, com evidências (foto, e-mail, documento) e previsão de escalonamento. Não grava no Snowflake (fica no navegador até existir backend).
 - `/mapa-de-calor` – **Mapa de calor** por município da Regional Sul, com fontes ligáveis, Top 15 ofensores e detalhe por município.
-- `/anexo-iv` – Dashboard de **Anexo IV** (serviços fechados, no prazo × fora do prazo, por mês, serviço, município e regional)
+- `/anexo-iv/compensacao` – **Anexo IV · Compensação**: valor compensado por competência × meta, característica, área, serviço e serviços fechados no/fora do prazo
+- `/anexo-iv/backlog` – **Anexo IV · Backlog**: pendentes, backlog com obras, status CCS, pendência de manutenção, aging, 15 maiores multas fora do prazo, município e serviço
+- `/anexo-iv` redireciona para a Compensação
 
 ## Design system
 
@@ -45,6 +47,8 @@ git add src/data && git commit -m "Atualiza dados Snowflake" && git push
 
 - `src/data/sinais-snowflake.json` – reclamações fechadas (`RECLAMACAO_FECHADA`, mesmos filtros do Radar) e Anexo IV por município → mapa de calor.
 - `src/data/anexo-iv.json` – `ANEXOIV_FECHADAS_BASE` por mês × município × serviço → dashboard de Anexo IV. Até a primeira exportação ele contém **dados de exemplo**.
+- `src/data/anexo-iv-backlog.json` – `ANEXOIV_PENDENTES_BASE` (uma linha por nota: município, serviço, status CCS, obra, pendência, dias de atraso, valor) → Anexo IV · Backlog. As colunas são detectadas; ajuste com `--backlog-status`, `--backlog-obra`, `--backlog-pendencia`, `--backlog-atraso`/`--backlog-prazo`, `--backlog-valor`.
+- `src/data/anexo-iv-compensacao.json` – ainda **exemplo**, com os campos do BI ANEXO IV COMPENSAÇÃO (a origem do BI é o Oracle `TEC_ANEXO3_CALCULO_PA`, fora do Snowflake).
 
 Pesos no índice do mapa: Reclamação 1 × 50, Grandes Clientes 5 × 70 (iguais ao Radar), Anexo IV 2 × 60 e fora do prazo 2 × 100 (proposta).
 

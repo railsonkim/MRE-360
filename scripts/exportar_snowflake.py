@@ -6,6 +6,7 @@ Exporta do Snowflake os sinais do mapa de calor do MRE 360, agregados por munic�
       exclui STATUS_NOTA_02 = 'CANC' e GRUPO_DE_CODIGOS = 'NIVTAMOS'.
       Grandes Clientes = TIPO_DE_NOTA = 'MG' ou GRUPO_TENSAO = 'A' ou CARTEIRA preenchida.
   - Anexo IV (serviços fechados) -> SB_ATENDIMENTO.EQTL_PA.ANEXOIV_FECHADAS_BASE
+  - Anexo IV (backlog pendente)  -> SB_ATENDIMENTO.EQTL_PA.ANEXOIV_PENDENTES_BASE
       colunas de data, município e prazo são detectadas no INFORMATION_SCHEMA
       (ou informadas por --anexo-data / --anexo-municipio / --anexo-prazo).
 
@@ -42,16 +43,25 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parents[1]
 SAIDA = RAIZ / "src" / "data" / "sinais-snowflake.json"
 SAIDA_ANEXO = RAIZ / "src" / "data" / "anexo-iv.json"
+SAIDA_BACKLOG = RAIZ / "src" / "data" / "anexo-iv-backlog.json"
 MUNICIPIOS = RAIZ / "src" / "data" / "municipios-pa.json"
 
 DB, SCHEMA = "SB_ATENDIMENTO", "EQTL_PA"
 T_RECLAMACAO = "RECLAMACAO_FECHADA"
 T_ANEXO = "ANEXOIV_FECHADAS_BASE"
+T_PENDENTES = "ANEXOIV_PENDENTES_BASE"
 
 CAND_DATA = ["DATA_FECHAMENTO", "DT_FECHAMENTO", "DATA_CONCLUSAO", "DATA_ENCERRAMENTO", "DATA_BAIXA",
              "DATA_EXECUCAO", "DATA_DA_NOTA", "DATA_NOTA", "DATA_ABERTURA", "DATA"]
 CAND_MUNICIPIO = ["MUNICIPIO", "NOME_MUNICIPIO", "DESC_MUNICIPIO", "MUNICIPIO_UC", "CIDADE", "LOCALIDADE"]
 CAND_SERVICO = ["AGRUP_FATOR_X", "AGRUPAMENTO", "DESC_SERVICO", "DESCRICAO_SERVICO", "SERVICO", "TIPO_SERVICO", "COD_SERVICO"]
+CAND_NOTA = ["NOTA", "NUM_NOTA", "NUMERO_NOTA", "ORDEM", "NUM_ORDEM"]
+CAND_STATUS = ["STATUS_CCS", "STATUS_SISTEMA", "STATUS_USUARIO", "DESC_STATUS", "STATUS_NOTA", "STATUS"]
+CAND_OBRA = ["POSSUI_OBRA", "FLAG_OBRA", "IND_OBRA", "COM_OBRA", "OBRA", "NUM_OBRA", "NUMERO_OBRA", "PEP", "ELEMENTO_PEP"]
+CAND_PENDENCIA = ["PENDENCIA_MANUTENCAO", "TIPO_PENDENCIA", "DESC_PENDENCIA", "PENDENCIA", "MOTIVO_PENDENCIA"]
+CAND_ATRASO = ["DIAS_ATRASO", "DIAS_FORA_PRAZO", "QTD_DIAS_ATRASO", "ATRASO"]
+CAND_DATA_PRAZO = ["DATA_PRAZO", "DT_PRAZO", "PRAZO_REGULATORIO", "DATA_LIMITE", "DATA_VENCIMENTO", "DT_VENCIMENTO"]
+CAND_VALOR = ["VALOR_COMPENSACAO", "VALOR_COMPENSADO", "VALOR_MULTA", "VLR_COMPENSACAO", "VALOR_CALCULADO", "VALOR"]
 CAND_PRAZO = ["FP", "FORA_PRAZO", "FORA_DO_PRAZO", "IND_FORA_PRAZO", "DENTRO_PRAZO", "STATUS_PRAZO", "PRAZO"]
 
 
@@ -106,6 +116,58 @@ def escolher(disponiveis: list[str], preferida: str | None, candidatas: list[str
     return None
 
 
+def exportar_backlog(cur, col: list[str], validos: set[str], a) -> list[dict]:
+    """Backlog do Anexo IV. Detecta as colunas; ajuste com --backlog-* se a detecção errar."""
+    c_nota = escolher(col, None, CAND_NOTA, obrigatoria=False)
+    c_mun = escolher(col, a.anexo_municipio, CAND_MUNICIPIO)
+    c_serv = escolher(col, a.anexo_servico, ["DESC_CODIGO_SERVICO", *CAND_SERVICO], obrigatoria=False)
+    c_status = escolher(col, a.backlog_status, CAND_STATUS, obrigatoria=False)
+    c_obra = escolher(col, a.backlog_obra, CAND_OBRA, obrigatoria=False)
+    c_pend = escolher(col, a.backlog_pendencia, CAND_PENDENCIA, obrigatoria=False)
+    c_atraso = escolher(col, a.backlog_atraso, CAND_ATRASO, obrigatoria=False)
+    c_prazo = None if c_atraso else escolher(col, a.backlog_prazo, CAND_DATA_PRAZO, obrigatoria=False)
+    c_valor = escolher(col, a.backlog_valor, CAND_VALOR, obrigatoria=False)
+    print(f"Backlog: nota={c_nota} município={c_mun} serviço={c_serv} status={c_status} obra={c_obra} "
+          f"pendência={c_pend} atraso={c_atraso or c_prazo} valor={c_valor}")
+
+    txt = lambda c, padrao: f"COALESCE(NULLIF(TRIM(TO_VARCHAR({c})), ''), '{padrao}')" if c else f"'{padrao}'"  # noqa: E731
+    if c_atraso:
+        atraso = f"COALESCE(TRY_TO_NUMBER(TO_VARCHAR({c_atraso})), 0)"
+    elif c_prazo:
+        atraso = f"DATEDIFF(DAY, TRY_TO_DATE(TO_VARCHAR({c_prazo})), CURRENT_DATE())"
+    else:
+        atraso = "0"
+    # Obra: flag (S/1/SIM/TRUE) ou coluna de número da obra preenchida
+    obra = (
+        f"IFF(UPPER(TRIM(COALESCE(TO_VARCHAR({c_obra}), ''))) IN ('', '0', 'N', 'NAO', 'NÃO', 'FALSE', '-'), 0, 1)"
+        if c_obra else "0"
+    )
+    cur.execute(
+        f"""
+        SELECT {txt(c_nota, '-') if c_nota else 'NULL'}, {c_mun}, {txt(c_serv, 'Não informado')}, {txt(c_status, 'Não informado')},
+               {obra}, {f"NULLIF(TRIM(TO_VARCHAR({c_pend})), '')" if c_pend else 'NULL'}, {atraso},
+               {f"COALESCE(TRY_TO_DOUBLE(TO_VARCHAR({c_valor})), 0)" if c_valor else '0'}
+        FROM {DB}.{SCHEMA}.{T_PENDENTES}
+        """
+    )
+    linhas = []
+    for i, (nota, mun, serv, status, ob, pend, dias, valor) in enumerate(cur.fetchall()):
+        k = chave(mun)
+        if k not in validos:
+            continue
+        linhas.append({
+            "nota": str(nota) if nota else f"#{i + 1}",
+            "municipio": k,
+            "servico": str(serv).strip().title(),
+            "statusCcs": str(status).strip().capitalize(),
+            "obra": bool(ob),
+            "pendencia": str(pend).strip().capitalize() if pend else None,
+            "diasAtraso": int(dias or 0),
+            "valorMulta": round(float(valor or 0), 2),
+        })
+    return linhas
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dias", type=int, default=180, help="janela de histórico (padrão 180)")
@@ -115,16 +177,23 @@ def main() -> None:
     ap.add_argument("--anexo-municipio")
     ap.add_argument("--anexo-prazo", help="coluna que indica fora do prazo (opcional)")
     ap.add_argument("--anexo-servico", help="coluna do tipo de serviço/agrupamento (opcional)")
+    ap.add_argument("--backlog-status", help="coluna do status CCS em ANEXOIV_PENDENTES_BASE")
+    ap.add_argument("--backlog-obra", help="coluna que indica obra (flag ou número da obra)")
+    ap.add_argument("--backlog-pendencia", help="coluna da pendência de manutenção")
+    ap.add_argument("--backlog-atraso", help="coluna de dias de atraso (ou use --backlog-prazo)")
+    ap.add_argument("--backlog-prazo", help="coluna da data limite (calcula os dias de atraso)")
+    ap.add_argument("--backlog-valor", help="coluna do valor da multa/compensação")
     ap.add_argument("--csv-detalhe", help="opcional: grava também um CSV local com as contagens")
     a = ap.parse_args()
 
     con = conectar()
     cur = con.cursor()
     try:
-        col_rec, col_anx = colunas(cur, T_RECLAMACAO), colunas(cur, T_ANEXO)
+        col_rec, col_anx, col_pen = colunas(cur, T_RECLAMACAO), colunas(cur, T_ANEXO), colunas(cur, T_PENDENTES)
         if a.mostrar_colunas:
             print(f"{T_RECLAMACAO}:\n  " + ", ".join(col_rec))
             print(f"{T_ANEXO}:\n  " + ", ".join(col_anx))
+            print(f"{T_PENDENTES}:\n  " + ", ".join(col_pen))
             return
 
         # Só os municípios da regional (lista do Radar, municipios_pa.csv). Os demais ficam de fora do arquivo.
@@ -201,6 +270,9 @@ def main() -> None:
             linhas_anexo.append({"mes": mes, "municipio": k,
                                  "servico": str(serv).strip().title() if serv else "Não informado",
                                  "total": int(n), "foraPrazo": int(nfp or 0)})
+
+        # 4) Backlog: serviços pendentes (ANEXOIV_PENDENTES_BASE), uma linha por nota
+        linhas_backlog = exportar_backlog(cur, col_pen, validos, a)
     finally:
         cur.close()
         con.close()
@@ -217,6 +289,12 @@ def main() -> None:
         encoding="utf-8",
     )
     print(f"OK: {SAIDA_ANEXO.relative_to(RAIZ)} · {len(linhas_anexo)} linhas")
+    SAIDA_BACKLOG.write_text(
+        json.dumps({"geradoEm": saida["geradoEm"], "exemplo": False, "regional": a.regional.upper(), "linhas": linhas_backlog},
+                   ensure_ascii=False),
+        encoding="utf-8",
+    )
+    print(f"OK: {SAIDA_BACKLOG.relative_to(RAIZ)} · {len(linhas_backlog)} notas pendentes")
     tot = {k: sum(v[k] for v in dados.values()) for k in ("reclamacoes", "grandesClientes", "anexoIV", "anexoIVForaPrazo")}
     print(f"OK: {SAIDA.relative_to(RAIZ)} · {len(dados)} municípios · {tot}")
 

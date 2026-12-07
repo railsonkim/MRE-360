@@ -1,16 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { AlertOctagon, AlertTriangle, CheckCircle2, ClipboardCheck, Database, MapPinned, Timer } from "lucide-react";
+import { useMemo } from "react";
+import { AlertOctagon, AlertTriangle, CheckCircle2, ClipboardCheck, MapPinned, Timer } from "lucide-react";
 import anexoJson from "@/data/anexo-iv.json";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { CabecalhoPagina } from "@/components/shell";
-import { MUNICIPIO_POR_CHAVE, REGIONAL_NOME } from "@/lib/radar";
+import { MUNICIPIO_POR_CHAVE } from "@/lib/radar";
 import { cn } from "@/lib/utils";
 
 type Linha = { mes: string; municipio: string; servico: string; total: number; foraPrazo: number };
@@ -61,9 +58,11 @@ function Indicador({ rotulo, valor, detalhe, Icone, chip }: { rotulo: string; va
   );
 }
 
-export function DashboardAnexoIV() {
-  const servicos = useMemo(() => [...new Set(DADOS.linhas.map((l) => l.servico))].sort(), []);
-  const [servico, setServico] = useState("");
+export const SERVICOS_FECHADOS = [...new Set(DADOS.linhas.map((l) => l.servico))].sort();
+export const FECHADOS_EXEMPLO = DADOS.exemplo;
+
+/** Serviços fechados no período: prazo, evolução, serviços e municípios. */
+export function AnaliseFechados({ servico }: { servico: string }) {
 
   const linhas = useMemo(
     () =>
@@ -85,38 +84,6 @@ export function DashboardAnexoIV() {
 
   return (
     <>
-      <CabecalhoPagina
-        titulo="Anexo IV"
-        descricao={`Regional ${REGIONAL_NOME} · serviços comerciais fechados e cumprimento de prazo regulatório nos últimos ${DADOS.dias} dias`}
-        acoes={
-          <>
-            <Badge variant="info" className="h-9 rounded-md px-3 text-body">Regional {REGIONAL_NOME}</Badge>
-            <Select aria-label="Serviço" value={servico} onChange={(e) => setServico(e.target.value)} className="w-60">
-              <option value="">Todos os serviços</option>
-              {servicos.map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-            </Select>
-          </>
-        }
-      />
-
-      {DADOS.exemplo ? (
-        <Alert variant="warning">
-          <Database />
-          <AlertTitle>Dados de exemplo</AlertTitle>
-          <AlertDescription>
-            Esta tela passa a mostrar a base real de SB_ATENDIMENTO.EQTL_PA.ANEXOIV_FECHADAS_BASE depois que o script
-            scripts/exportar_snowflake.py é executado e o resultado é enviado ao GitHub.
-          </AlertDescription>
-        </Alert>
-      ) : (
-        <p className="flex items-center gap-1.5 text-caption text-muted-foreground">
-          <Database className="size-3.5" /> Snowflake · ANEXOIV_FECHADAS_BASE · atualizado em{" "}
-          {DADOS.geradoEm ? new Date(DADOS.geradoEm).toLocaleString("pt-BR") : "—"}
-        </p>
-      )}
-
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Indicador rotulo="Serviços fechados" valor={fmt(total)} detalhe={`${porMunicipio.length} municípios`} Icone={ClipboardCheck} chip="bg-navy-50 text-navy-700" />
         <Indicador rotulo="No prazo" valor={fmtPct(100 - pct(fora, total))} detalhe={`${fmt(total - fora)} serviços`} Icone={CheckCircle2} chip="bg-success-bg text-success" />
