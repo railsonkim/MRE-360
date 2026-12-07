@@ -6,16 +6,13 @@ import {
   Bell,
   CalendarDays,
   CheckCircle2,
-  ChevronRight,
   CircleHelp,
   Clock3,
   FileText,
-  Home,
   Info,
   LayoutList,
   Lock,
   Network,
-  PlusCircle,
   Settings,
   Target,
   Users,
@@ -25,19 +22,9 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { BarrasOrigem, DonutStatus, FunilNiveis } from "@/components/painel/charts";
 import { FilaDemandas } from "@/components/painel/fila-demandas";
 import { Filtros } from "@/components/painel/filtros";
+import { Cabecalho, MenuLateral, MenuMobile } from "@/components/shell";
 import { DEMANDAS, FUNCIONALIDADES, KPIS, METAS, MUNICIPIOS_ABERTOS, NIVEIS } from "@/lib/data";
 import { cn } from "@/lib/utils";
-
-const MENU: { rotulo: string; icone: LucideIcon; ativo?: boolean }[] = [
-  { rotulo: "Painel Gerencial", icone: Home, ativo: true },
-  { rotulo: "Nova Demanda", icone: PlusCircle },
-  { rotulo: "Minhas Demandas", icone: LayoutList },
-  { rotulo: "Demandas da Equipe", icone: Users },
-  { rotulo: "Escalonamentos", icone: ArrowRightLeft },
-  { rotulo: "Indicadores", icone: BarChart3 },
-  { rotulo: "Relatórios", icone: FileText },
-  { rotulo: "Cadastros e Parâmetros", icone: Settings },
-];
 
 const ICONES_FUNC: LucideIcon[] = [LayoutList, Network, ArrowRightLeft, Bell, FileText, BarChart3, FileText, Lock];
 
@@ -80,46 +67,14 @@ export default function PainelGerencial() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Cabeçalho institucional */}
-      <header className="bg-gradient-to-r from-eq-navy-950 via-eq-navy-900 to-eq-navy-800 text-white">
-        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-6 gap-y-2 px-6 py-4">
-          <div className="flex items-baseline gap-1">
-            <span className="text-3xl font-extrabold tracking-tight">MRE 360</span>
-            <span className="h-2 w-10 -translate-y-1 rounded-full bg-eq-green-500" />
-          </div>
-          <span className="hidden h-8 w-px bg-white/30 sm:block" />
-          <h1 className="text-xl font-semibold">Central de Gestão de Relacionamento</h1>
-          <div className="ml-auto flex items-center gap-3">
-            <ChevronRight className="size-9 text-eq-green-500" strokeWidth={3.5} />
-            <p className="max-w-64 text-sm leading-snug text-white/90">
-              Gestão, resolutividade e resposta ao cliente em toda a cadeia.
-            </p>
-          </div>
-        </div>
-      </header>
+      <Cabecalho />
 
       <div className="mx-auto flex max-w-[1600px] gap-5 px-4 py-5 lg:px-6">
-        {/* Menu lateral */}
-        <aside className="hidden w-56 shrink-0 lg:block">
-          <nav className="sticky top-5 rounded-xl bg-eq-navy-900 p-2 text-white shadow-md">
-            {MENU.map(({ rotulo, icone: Icone, ativo }) => (
-              <a
-                key={rotulo}
-                href="#"
-                className={cn(
-                  "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
-                  ativo ? "bg-eq-blue-600 shadow" : "text-white/85 hover:bg-white/10",
-                )}
-              >
-                <Icone className="size-5" />
-                {rotulo}
-              </a>
-            ))}
-          </nav>
-        </aside>
+        <MenuLateral />
 
         {/* Conteúdo principal */}
         <main className="min-w-0 flex-1 space-y-5">
+          <MenuMobile />
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-2xl font-bold text-eq-navy-900">Painel Gerencial</h2>
             <Filtros />
