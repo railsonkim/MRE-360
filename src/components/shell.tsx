@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useSyncExternalStore } from "react";
 import {
   ArrowRightLeft,
   BarChart3,
@@ -13,6 +14,8 @@ import {
   Flame,
   LayoutDashboard,
   ListChecks,
+  PanelLeftClose,
+  PanelLeftOpen,
   PlusCircle,
   Search,
   Settings,
@@ -48,70 +51,114 @@ const GRUPOS: { titulo: string; itens: Item[] }[] = [
 
 const TODOS = GRUPOS.flatMap((g) => g.itens);
 
-function MarcaMRE() {
+// Estado do menu recolhido, salvo no navegador.
+const CHAVE_MENU = "mre360:menu-recolhido";
+const ouvintesMenu = new Set<() => void>();
+function useMenuRecolhido() {
+  return useSyncExternalStore(
+    (cb) => {
+      ouvintesMenu.add(cb);
+      return () => ouvintesMenu.delete(cb);
+    },
+    () => localStorage.getItem(CHAVE_MENU) === "1",
+    () => false,
+  );
+}
+function alternarMenu() {
+  localStorage.setItem(CHAVE_MENU, localStorage.getItem(CHAVE_MENU) === "1" ? "0" : "1");
+  ouvintesMenu.forEach((o) => o());
+}
+
+function MarcaMRE({ recolhido }: { recolhido: boolean }) {
   return (
-    <Link href="/" className="flex items-center gap-2.5 px-2">
-      <span className="grid size-8 place-items-center rounded-md bg-white/10 text-[13px] font-bold tracking-tight text-white ring-1 ring-white/15">
+    <Link href="/" className="flex items-center gap-2.5" title="MRE 360">
+      <span className="grid size-8 shrink-0 place-items-center rounded-md bg-white/10 text-[13px] font-bold tracking-tight text-white ring-1 ring-white/15">
         360
       </span>
-      <span className="leading-tight">
-        <span className="block text-[15px] font-semibold text-white">MRE 360</span>
-        <span className="block text-[11px] text-white/60">Gestão de Relacionamento</span>
-      </span>
+      {!recolhido && (
+        <span className="leading-tight whitespace-nowrap">
+          <span className="block text-[15px] font-semibold text-white">MRE 360</span>
+          <span className="block text-[11px] text-white/60">Gestão de Relacionamento</span>
+        </span>
+      )}
     </Link>
   );
 }
 
 function MenuLateral() {
   const pathname = usePathname();
+  const recolhido = useMenuRecolhido();
   return (
-    <aside className="hidden w-60 shrink-0 bg-navy-950 lg:block">
-      <div className="sticky top-0 flex h-screen flex-col">
-      <div className="flex h-14 shrink-0 items-center border-b border-white/10 px-3">
-        <MarcaMRE />
-      </div>
-      <nav className="rolagem-discreta flex-1 space-y-5 overflow-y-auto py-4 pr-1.5 pl-3 [@media(max-height:640px)]:space-y-3 [@media(max-height:640px)]:py-2">
-        {GRUPOS.map((g) => (
-          <div key={g.titulo}>
-            <p className="mb-1 px-2 text-[11px] font-medium tracking-wide text-white/45 uppercase">{g.titulo}</p>
-            <ul className="space-y-0.5">
-              {g.itens.map(({ rotulo, icone: Icone, href, contador }) => {
-                const ativo = pathname === href;
-                return (
-                  <li key={rotulo}>
-                    <Link
-                      href={href}
-                      aria-current={ativo ? "page" : undefined}
-                      className={cn(
-                        "relative flex h-9 items-center gap-2.5 rounded-md px-2 [@media(max-height:640px)]:h-8 text-body text-white/75 transition-colors hover:bg-white/8 hover:text-white",
-                        ativo && "bg-white/10 font-medium text-white",
-                      )}
-                    >
-                      {ativo && <span className="absolute top-2 bottom-2 -left-3 w-1 rounded-r bg-brand-green" />}
-                      <Icone className="size-4 shrink-0" />
-                      <span className="flex-1 truncate">{rotulo}</span>
-                      {contador !== undefined && (
-                        <span className="rounded-full bg-white/12 px-1.5 text-[11px] font-medium text-white/85 tabular">
-                          {contador}
+    <aside
+      className={cn(
+        "hidden shrink-0 bg-navy-950 transition-[width] duration-200 lg:block",
+        recolhido ? "w-16" : "w-60",
+      )}
+    >
+      <div className="sticky top-0 flex h-screen flex-col overflow-hidden">
+        <div className={cn("flex h-14 shrink-0 items-center border-b border-white/10", recolhido ? "justify-center" : "px-5")}>
+          <MarcaMRE recolhido={recolhido} />
+        </div>
+        <nav className={cn("flex-1 py-4", recolhido ? "space-y-3 px-3" : "space-y-5 px-3")}>
+          {GRUPOS.map((g, gi) => (
+            <div key={g.titulo}>
+              {recolhido ? (
+                gi > 0 && <div className="mx-2 mb-3 border-t border-white/10" />
+              ) : (
+                <p className="mb-1 px-2 text-[11px] font-medium tracking-wide whitespace-nowrap text-white/45 uppercase">{g.titulo}</p>
+              )}
+              <ul className="space-y-0.5">
+                {g.itens.map(({ rotulo, icone: Icone, href, contador }) => {
+                  const ativo = pathname === href;
+                  return (
+                    <li key={rotulo} className="group/item relative">
+                      <Link
+                        href={href}
+                        aria-current={ativo ? "page" : undefined}
+                        aria-label={recolhido ? rotulo : undefined}
+                        className={cn(
+                          "relative flex h-9 items-center gap-2.5 rounded-md text-body whitespace-nowrap text-white/75 transition-colors hover:bg-white/8 hover:text-white",
+                          recolhido ? "justify-center" : "px-2",
+                          ativo && "bg-white/10 font-medium text-white",
+                        )}
+                      >
+                        {ativo && <span className="absolute top-2 bottom-2 -left-3 w-1 rounded-r bg-brand-green" />}
+                        <Icone className="size-4 shrink-0" />
+                        {!recolhido && <span className="flex-1 truncate">{rotulo}</span>}
+                        {contador !== undefined &&
+                          (recolhido ? (
+                            <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-brand-green" />
+                          ) : (
+                            <span className="rounded-full bg-white/12 px-1.5 text-[11px] font-medium text-white/85 tabular">{contador}</span>
+                          ))}
+                      </Link>
+                      {recolhido && (
+                        <span
+                          role="tooltip"
+                          className="pointer-events-none fixed left-[4.25rem] z-50 -mt-[1.875rem] hidden rounded-md bg-foreground px-2 py-1 text-caption whitespace-nowrap text-white shadow-md group-hover/item:block"
+                        >
+                          {rotulo}
+                          {contador !== undefined ? ` · ${contador}` : ""}
                         </span>
                       )}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </nav>
+        <div className={cn("border-t border-white/10", recolhido ? "flex justify-center py-3" : "p-3")}>
+          <div className={cn("flex items-center gap-2.5 rounded-md", !recolhido && "px-2 py-1.5")} title="Frederico Nolasco · Gerente">
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white/12 text-caption font-semibold text-white">FN</span>
+            {!recolhido && (
+              <span className="min-w-0 leading-tight">
+                <span className="block truncate text-body font-medium text-white">Frederico Nolasco</span>
+                <span className="block text-[11px] whitespace-nowrap text-white/55">Gerente · Regional Sul</span>
+              </span>
+            )}
           </div>
-        ))}
-      </nav>
-      <div className="border-t border-white/10 p-3">
-        <div className="flex items-center gap-2.5 rounded-md px-2 py-1.5">
-          <span className="grid size-8 place-items-center rounded-full bg-white/12 text-caption font-semibold text-white">FN</span>
-          <span className="min-w-0 leading-tight">
-            <span className="block truncate text-body font-medium text-white">Frederico Nolasco</span>
-            <span className="block text-[11px] text-white/55">Gerente · Regional Sul</span>
-          </span>
         </div>
-      </div>
       </div>
     </aside>
   );
@@ -119,9 +166,27 @@ function MenuLateral() {
 
 function BarraSuperior({ trilha }: { trilha: string[] }) {
   const pathname = usePathname();
+  const recolhido = useMenuRecolhido();
+  useEffect(() => {
+    const atalho = (e: KeyboardEvent) => {
+      const alvo = e.target as HTMLElement;
+      if (e.key === "[" && !/INPUT|TEXTAREA|SELECT/.test(alvo.tagName)) alternarMenu();
+    };
+    window.addEventListener("keydown", atalho);
+    return () => window.removeEventListener("keydown", atalho);
+  }, []);
   return (
     <header className="sticky top-0 z-20 border-b bg-card/95 backdrop-blur">
-      <div className="flex h-14 items-center gap-4 px-4 lg:px-6">
+      <div className="flex h-14 items-center gap-3 px-4 lg:px-6">
+        <button
+          onClick={alternarMenu}
+          className="-ml-2 hidden size-9 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground lg:grid"
+          aria-label={recolhido ? "Expandir menu" : "Recolher menu"}
+          title={`${recolhido ? "Expandir" : "Recolher"} menu  [`}
+        >
+          {recolhido ? <PanelLeftOpen className="size-4.5" /> : <PanelLeftClose className="size-4.5" />}
+        </button>
+        <span className="hidden h-5 w-px bg-border lg:block" />
         <nav aria-label="Trilha" className="flex min-w-0 items-center gap-1.5 text-body">
           <span className="text-muted-foreground">MRE 360</span>
           {trilha.map((t, i) => (
