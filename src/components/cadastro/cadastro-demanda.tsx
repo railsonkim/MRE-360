@@ -1,42 +1,48 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useId, useMemo, useState } from "react";
 import {
+  AlertOctagon,
   AlertTriangle,
   CheckCircle2,
-  Flame,
+  Database,
   MapPin,
+  MinusCircle,
   Paperclip,
-  Save,
   Siren,
   Trash2,
+  Upload,
 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input, Label, Select, Textarea } from "@/components/ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { CabecalhoPagina } from "@/components/shell";
 import {
   calcularRisco,
   COR_NIVEL,
   CRITICIDADES,
   DEMANDAS_ABERTAS_EXEMPLO,
+  FONTES,
   MUNICIPIO_POR_CHAVE,
   MUNICIPIOS,
   ORIGENS_CADASTRO,
+  SNOWFLAKE,
   type Criticidade,
+  type Fonte,
   type Nivel,
   type Origem,
 } from "@/lib/radar";
-import {
-  adicionarDemanda,
-  proximoProtocolo,
-  removerDemanda,
-  useDemandas,
-  type DemandaCadastrada,
-} from "@/lib/store-demandas";
+import { adicionarDemanda, proximoProtocolo, removerDemanda, useDemandas, type DemandaCadastrada } from "@/lib/store-demandas";
 import { cn } from "@/lib/utils";
 
 const MapaCalor = dynamic(() => import("./mapa-calor"), {
   ssr: false,
-  loading: () => <div className="grid h-full place-items-center text-sm text-muted-foreground">Carregando mapa…</div>,
+  loading: () => <div className="grid h-full place-items-center text-caption text-muted-foreground">Carregando mapa…</div>,
 });
 
 const CATEGORIAS = [
@@ -53,23 +59,16 @@ const CATEGORIAS = [
 ];
 const AREAS = ["Operação e Manutenção", "Comercial", "Obras / Expansão", "Atendimento", "Jurídico", "Comunicação"];
 
+const NIVEL_UI: Record<Nivel, { Icone: typeof AlertOctagon; variant: "destructive" | "warning" | "success" | "neutral" }> = {
+  Crítico: { Icone: AlertOctagon, variant: "destructive" },
+  Atenção: { Icone: AlertTriangle, variant: "warning" },
+  "Baixo Risco": { Icone: CheckCircle2, variant: "success" },
+  "Sem Evidências": { Icone: MinusCircle, variant: "neutral" },
+};
+
 const hoje = () => new Date().toISOString().slice(0, 10);
 const emDias = (n: number) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
 const br = (iso: string) => iso.split("-").reverse().join("/");
-
-const inputCls =
-  "w-full rounded-lg border bg-card px-3 py-2 text-sm outline-none transition focus:border-eq-blue-600 focus:ring-2 focus:ring-ring/30";
-
-function Campo({ rotulo, obrigatorio, children, className }: { rotulo: string; obrigatorio?: boolean; children: React.ReactNode; className?: string }) {
-  return (
-    <label className={cn("flex flex-col gap-1", className)}>
-      <span className="text-xs font-semibold text-eq-navy-900">
-        {rotulo} {obrigatorio && <span className="text-destructive">*</span>}
-      </span>
-      {children}
-    </label>
-  );
-}
 
 type Form = {
   origem: Origem | "";
@@ -103,38 +102,96 @@ const formInicial = (): Form => ({
   anexos: [],
 });
 
+type Erros = Partial<Record<keyof Form, string>>;
+
+function Campo({
+  rotulo,
+  obrigatorio,
+  erro,
+  ajuda,
+  className,
+  children,
+}: {
+  rotulo: string;
+  obrigatorio?: boolean;
+  erro?: string;
+  ajuda?: string;
+  className?: string;
+  children: (id: string, invalido: boolean) => React.ReactNode;
+}) {
+  const id = useId();
+  return (
+    <div className={cn("flex flex-col gap-1.5", className)}>
+      <Label htmlFor={id}>
+        {rotulo}
+        {obrigatorio && <span className="ml-0.5 text-destructive">*</span>}
+      </Label>
+      {children(id, !!erro)}
+      {erro ? (
+        <p className="text-caption text-destructive">{erro}</p>
+      ) : (
+        ajuda && <p className="text-caption text-muted-foreground">{ajuda}</p>
+      )}
+    </div>
+  );
+}
+
+function Secao({ titulo, descricao, children }: { titulo: string; descricao: string; children: React.ReactNode }) {
+  return (
+    <fieldset className="grid gap-x-8 gap-y-4 border-b px-5 py-5 last:border-b-0 lg:grid-cols-[13rem_1fr]">
+      <legend className="contents">
+        <span className="block">
+          <span className="block text-body font-semibold text-foreground">{titulo}</span>
+          <span className="mt-0.5 block text-caption text-muted-foreground">{descricao}</span>
+        </span>
+      </legend>
+      <div className="grid gap-4 sm:grid-cols-2">{children}</div>
+    </fieldset>
+  );
+}
+
 export function CadastroDemanda() {
   const cadastradas = useDemandas();
   const [form, setForm] = useState<Form>(formInicial);
-  const [erros, setErros] = useState<string[]>([]);
+  const [erros, setErros] = useState<Erros>({});
   const [salvo, setSalvo] = useState<DemandaCadastrada | null>(null);
-  const [incluirWeb, setIncluirWeb] = useState(true);
+  const [fontes, setFontes] = useState<Set<Fonte>>(() => new Set(Object.keys(FONTES) as Fonte[]));
 
-  const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));
+  const set = <K extends keyof Form>(k: K, v: Form[K]) => {
+    setForm((f) => ({ ...f, [k]: v }));
+    if (erros[k]) setErros((e) => ({ ...e, [k]: undefined }));
+  };
+  const alternarFonte = (f: Fonte) =>
+    setFontes((s) => {
+      const n = new Set(s);
+      if (n.has(f)) n.delete(f);
+      else n.add(f);
+      return n;
+    });
 
   const riscos = useMemo(() => {
     const todas = [
       ...DEMANDAS_ABERTAS_EXEMPLO,
       ...cadastradas.map((d) => ({ municipio: d.municipio, origem: d.origem, criticidade: d.criticidade })),
     ];
-    return calcularRisco(todas, incluirWeb);
-  }, [cadastradas, incluirWeb]);
+    return calcularRisco(todas, fontes);
+  }, [cadastradas, fontes]);
 
   const municipioSel = form.municipio ? MUNICIPIO_POR_CHAVE.get(form.municipio) : undefined;
   const riscoSel = riscos.find((r) => r.municipio.chave === form.municipio);
-  const contagem = (n: Nivel) => riscos.filter((r) => r.nivel === n).length;
-  const semEvidencia = MUNICIPIOS.length - riscos.length;
+  const contagem = (n: Nivel) => (n === "Sem Evidências" ? MUNICIPIOS.length - riscos.length : riscos.filter((r) => r.nivel === n).length);
+  const temSnowflake = Object.keys(SNOWFLAKE.municipios).length > 0;
 
   function salvar(e: React.FormEvent) {
     e.preventDefault();
-    const faltando: string[] = [];
-    if (!form.origem) faltando.push("Origem");
-    if (!form.municipio) faltando.push("Município");
-    if (!form.assunto.trim()) faltando.push("Assunto");
-    if (!form.responsavel.trim()) faltando.push("Responsável original");
-    if (form.prazo < form.recebimento) faltando.push("Prazo final (anterior ao recebimento)");
-    setErros(faltando);
-    if (faltando.length) return;
+    const er: Erros = {};
+    if (!form.origem) er.origem = "Selecione a origem.";
+    if (!form.municipio) er.municipio = "Selecione o município ou clique no mapa.";
+    if (!form.assunto.trim()) er.assunto = "Informe o assunto.";
+    if (!form.responsavel.trim()) er.responsavel = "Informe o analista responsável.";
+    if (form.prazo < form.recebimento) er.prazo = "O prazo não pode ser anterior ao recebimento.";
+    setErros(er);
+    if (Object.keys(er).length) return;
 
     const m = MUNICIPIO_POR_CHAVE.get(form.municipio)!;
     const nova: DemandaCadastrada = {
@@ -148,330 +205,391 @@ export function CadastroDemanda() {
     adicionarDemanda(nova);
     setSalvo(nova);
     setForm(formInicial());
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  const nErros = Object.values(erros).filter(Boolean).length;
+
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-bold text-eq-navy-900">Nova Demanda</h2>
-          <p className="text-sm text-muted-foreground">
-            Cadastro padronizado com geração de protocolo e leitura do mapa de calor do município.
-          </p>
-        </div>
-      </div>
+    <>
+      <CabecalhoPagina
+        titulo="Nova demanda"
+        descricao="Registro padronizado com geração de protocolo. O mapa de calor mostra o histórico de sinais do município."
+      />
 
       {salvo && (
-        <Alert className="border-green-200 bg-eq-green-100 text-green-900">
+        <Alert variant="success">
           <CheckCircle2 />
           <AlertTitle>Demanda {salvo.protocolo} cadastrada</AlertTitle>
-          <AlertDescription className="text-green-900/80">
-            {salvo.municipioNome} · {salvo.origem} · prazo {br(salvo.prazo)}. Responsável: {salvo.responsavel} (N1). O mapa de
-            calor já considera esta demanda.
+          <AlertDescription>
+            {salvo.municipioNome} · {salvo.origem} · vencimento {br(salvo.prazo)} · responsável {salvo.responsavel} (N1).
           </AlertDescription>
         </Alert>
       )}
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      <div className="grid items-start gap-4 xl:grid-cols-12">
         {/* Formulário */}
-        <form onSubmit={salvar} className="space-y-4 rounded-xl border bg-card p-5 shadow-sm" noValidate>
-          <h3 className="font-semibold text-eq-navy-900">Dados da demanda</h3>
+        <Card className="xl:col-span-7">
+          <form onSubmit={salvar} noValidate>
+            <CardHeader className="border-b pb-4">
+              <div>
+                <CardTitle>Dados da demanda</CardTitle>
+                <CardDescription>Campos com * são obrigatórios.</CardDescription>
+              </div>
+              <Badge variant="outline" className="tabular">Protocolo gerado ao salvar</Badge>
+            </CardHeader>
 
-          {erros.length > 0 && (
-            <Alert variant="destructive" className="border-red-200 bg-red-50">
-              <AlertTriangle />
-              <AlertTitle>Preencha os campos obrigatórios</AlertTitle>
-              <AlertDescription>{erros.join(", ")}.</AlertDescription>
-            </Alert>
-          )}
+            {nErros > 0 && (
+              <div className="px-5 pt-5">
+                <Alert variant="destructive">
+                  <AlertOctagon />
+                  <AlertTitle>Revise {nErros === 1 ? "1 campo" : `${nErros} campos`}</AlertTitle>
+                  <AlertDescription>Os campos com problema estão destacados abaixo.</AlertDescription>
+                </Alert>
+              </div>
+            )}
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Campo rotulo="Origem" obrigatorio>
-              <select className={inputCls} value={form.origem} onChange={(e) => set("origem", e.target.value as Origem)}>
-                <option value="">Selecione…</option>
-                {ORIGENS_CADASTRO.map((o) => (
-                  <option key={o}>{o}</option>
-                ))}
-              </select>
-            </Campo>
-            <Campo rotulo="Órgão / solicitante">
-              <input
-                className={inputCls}
-                value={form.solicitante}
-                onChange={(e) => set("solicitante", e.target.value)}
-                placeholder="Ex.: Prefeitura de Marabá, 2ª Promotoria"
-              />
-            </Campo>
-            <Campo rotulo="Município" obrigatorio>
-              <select className={inputCls} value={form.municipio} onChange={(e) => set("municipio", e.target.value)}>
-                <option value="">Selecione ou clique no mapa…</option>
-                {MUNICIPIOS.map((m) => (
-                  <option key={m.chave} value={m.chave}>
-                    {m.nome}
-                  </option>
-                ))}
-              </select>
-            </Campo>
-            <Campo rotulo="Regional">
-              <input className={cn(inputCls, "bg-muted")} value={municipioSel?.regional ?? ""} readOnly placeholder="Automática" />
-            </Campo>
-            <Campo rotulo="Assunto" obrigatorio className="sm:col-span-2">
-              <input
-                className={inputCls}
-                value={form.assunto}
-                onChange={(e) => set("assunto", e.target.value)}
-                placeholder="Ex.: Solicitação de melhoria da rede elétrica"
-              />
-            </Campo>
-            <Campo rotulo="Categoria">
-              <select className={inputCls} value={form.categoria} onChange={(e) => set("categoria", e.target.value)}>
-                {CATEGORIAS.map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </select>
-            </Campo>
-            <Campo rotulo="Área executora">
-              <select className={inputCls} value={form.areaExecutora} onChange={(e) => set("areaExecutora", e.target.value)}>
-                {AREAS.map((a) => (
-                  <option key={a}>{a}</option>
-                ))}
-              </select>
-            </Campo>
-            <Campo rotulo="Descrição" className="sm:col-span-2">
-              <textarea
-                className={cn(inputCls, "min-h-24")}
-                value={form.descricao}
-                onChange={(e) => set("descricao", e.target.value)}
-                placeholder="Contexto, localidade, histórico e o que o solicitante espera."
-              />
-            </Campo>
-          </div>
+            <Secao titulo="Origem" descricao="Quem acionou a Equatorial e por qual canal.">
+              <Campo rotulo="Origem" obrigatorio erro={erros.origem}>
+                {(id, inv) => (
+                  <Select id={id} aria-invalid={inv} value={form.origem} onChange={(e) => set("origem", e.target.value as Origem)}>
+                    <option value="">Selecione</option>
+                    {ORIGENS_CADASTRO.map((o) => (
+                      <option key={o}>{o}</option>
+                    ))}
+                  </Select>
+                )}
+              </Campo>
+              <Campo rotulo="Órgão ou solicitante" ajuda="Ex.: Prefeitura de Marabá, 2ª Promotoria de Justiça">
+                {(id) => <Input id={id} value={form.solicitante} onChange={(e) => set("solicitante", e.target.value)} />}
+              </Campo>
+            </Secao>
 
-          <div>
-            <span className="text-xs font-semibold text-eq-navy-900">Criticidade</span>
-            <div className="mt-1 grid grid-cols-4 gap-2">
-              {CRITICIDADES.map((c) => (
+            <Secao titulo="Localização" descricao="Município atendido. A regional é preenchida automaticamente.">
+              <Campo rotulo="Município" obrigatorio erro={erros.municipio}>
+                {(id, inv) => (
+                  <Select id={id} aria-invalid={inv} value={form.municipio} onChange={(e) => set("municipio", e.target.value)}>
+                    <option value="">Selecione ou clique no mapa</option>
+                    {MUNICIPIOS.map((m) => (
+                      <option key={m.chave} value={m.chave}>
+                        {m.nome}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              </Campo>
+              <Campo rotulo="Regional">
+                {(id) => <Input id={id} readOnly value={municipioSel ? municipioSel.regional.charAt(0) + municipioSel.regional.slice(1).toLowerCase() : ""} placeholder="—" />}
+              </Campo>
+            </Secao>
+
+            <Secao titulo="Classificação" descricao="O que foi solicitado e quem executa.">
+              <Campo rotulo="Assunto" obrigatorio erro={erros.assunto} className="sm:col-span-2">
+                {(id, inv) => (
+                  <Input
+                    id={id}
+                    aria-invalid={inv}
+                    value={form.assunto}
+                    onChange={(e) => set("assunto", e.target.value)}
+                    placeholder="Ex.: Solicitação de melhoria da rede elétrica"
+                  />
+                )}
+              </Campo>
+              <Campo rotulo="Categoria">
+                {(id) => (
+                  <Select id={id} value={form.categoria} onChange={(e) => set("categoria", e.target.value)}>
+                    {CATEGORIAS.map((c) => (
+                      <option key={c}>{c}</option>
+                    ))}
+                  </Select>
+                )}
+              </Campo>
+              <Campo rotulo="Área executora">
+                {(id) => (
+                  <Select id={id} value={form.areaExecutora} onChange={(e) => set("areaExecutora", e.target.value)}>
+                    {AREAS.map((a) => (
+                      <option key={a}>{a}</option>
+                    ))}
+                  </Select>
+                )}
+              </Campo>
+              <div className="flex flex-col gap-1.5 sm:col-span-2">
+                <Label>Criticidade</Label>
+                <div role="radiogroup" className="inline-flex w-full rounded-md border border-input bg-muted p-0.5">
+                  {CRITICIDADES.map((c) => (
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={form.criticidade === c}
+                      key={c}
+                      onClick={() => set("criticidade", c)}
+                      className={cn(
+                        "h-8 flex-1 rounded-[5px] text-body transition-colors",
+                        form.criticidade === c ? "bg-card font-medium text-foreground shadow-xs ring-1 ring-border" : "text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      {c}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <Campo rotulo="Descrição" className="sm:col-span-2">
+                {(id) => (
+                  <Textarea
+                    id={id}
+                    value={form.descricao}
+                    onChange={(e) => set("descricao", e.target.value)}
+                    placeholder="Contexto, localidade, histórico e o que o solicitante espera."
+                  />
+                )}
+              </Campo>
+              <label className="flex items-start gap-2.5 rounded-md border px-3 py-2.5 sm:col-span-2">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 size-4 accent-[var(--destructive)]"
+                  checked={form.emergencial}
+                  onChange={(e) => set("emergencial", e.target.checked)}
+                />
+                <span>
+                  <span className="block text-body font-medium">Demanda emergencial</span>
+                  <span className="block text-caption text-muted-foreground">
+                    Risco à segurança, crise de imagem ou situação institucional grave. Aciona os níveis necessários ao mesmo tempo.
+                  </span>
+                </span>
+              </label>
+              {form.emergencial && (
+                <Alert variant="destructive" className="sm:col-span-2">
+                  <Siren />
+                  <AlertTitle>Acionamento simultâneo dos níveis</AlertTitle>
+                  <AlertDescription>A demanda não aguardará a régua convencional de escalonamento.</AlertDescription>
+                </Alert>
+              )}
+            </Secao>
+
+            <Secao titulo="Prazo e responsável" descricao="O responsável original acompanha a demanda até o encerramento.">
+              <Campo rotulo="Recebimento" obrigatorio>
+                {(id) => <Input id={id} type="date" value={form.recebimento} onChange={(e) => set("recebimento", e.target.value)} />}
+              </Campo>
+              <Campo rotulo="Vencimento" obrigatorio erro={erros.prazo}>
+                {(id, inv) => <Input id={id} type="date" aria-invalid={inv} value={form.prazo} onChange={(e) => set("prazo", e.target.value)} />}
+              </Campo>
+              <Campo rotulo="Responsável original (N1)" obrigatorio erro={erros.responsavel} className="sm:col-span-2">
+                {(id, inv) => (
+                  <Input id={id} aria-invalid={inv} value={form.responsavel} onChange={(e) => set("responsavel", e.target.value)} placeholder="Nome do analista" />
+                )}
+              </Campo>
+            </Secao>
+
+            <Secao titulo="Evidências" descricao="Ofícios, fotos, protocolos e respostas.">
+              <label className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed border-input px-4 py-6 text-center hover:bg-muted/60 sm:col-span-2">
+                <Upload className="size-5 text-muted-foreground" />
+                <span className="text-body font-medium text-foreground">Selecionar arquivos</span>
+                <span className="text-caption text-muted-foreground">PDF, imagens ou documentos</span>
+                <input type="file" multiple className="sr-only" onChange={(e) => set("anexos", Array.from(e.target.files ?? []).map((f) => f.name))} />
+              </label>
+              {form.anexos.length > 0 && (
+                <ul className="flex flex-wrap gap-2 sm:col-span-2">
+                  {form.anexos.map((a) => (
+                    <Badge key={a} variant="outline">
+                      <Paperclip /> {a}
+                    </Badge>
+                  ))}
+                </ul>
+              )}
+            </Secao>
+
+            <div className="flex items-center justify-end gap-2 rounded-b-lg border-t bg-muted/50 px-5 py-3">
+              <Link href="/" className={buttonVariants({ variant: "outline" })}>
+                Cancelar
+              </Link>
+              <Button type="submit">Cadastrar demanda</Button>
+            </div>
+          </form>
+        </Card>
+
+        {/* Mapa de calor */}
+        <Card className="xl:sticky xl:top-20 xl:col-span-5">
+          <CardHeader className="border-b pb-4">
+            <div>
+              <CardTitle>Mapa de calor · Pará</CardTitle>
+              <CardDescription>Índice de risco por município (modelo do Radar Equatorial)</CardDescription>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4 pt-4">
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Fontes do mapa">
+              {(Object.keys(FONTES) as Fonte[]).map((f) => (
                 <button
+                  key={f}
                   type="button"
-                  key={c}
-                  onClick={() => set("criticidade", c)}
+                  aria-pressed={fontes.has(f)}
+                  title={FONTES[f].detalhe}
+                  onClick={() => alternarFonte(f)}
                   className={cn(
-                    "rounded-lg border px-2 py-2 text-sm font-medium transition",
-                    form.criticidade === c ? "border-eq-navy-900 bg-eq-navy-900 text-white" : "hover:bg-muted",
+                    "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-caption transition-colors",
+                    fontes.has(f) ? "border-navy-700 bg-navy-50 font-medium text-navy-900" : "border-input text-muted-foreground hover:bg-muted",
                   )}
                 >
-                  {c}
+                  {f !== "mre" && f !== "web" && <Database className="size-3" />}
+                  {FONTES[f].rotulo}
                 </button>
               ))}
             </div>
-          </div>
 
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Campo rotulo="Recebimento" obrigatorio>
-              <input type="date" className={inputCls} value={form.recebimento} onChange={(e) => set("recebimento", e.target.value)} />
-            </Campo>
-            <Campo rotulo="Prazo final" obrigatorio>
-              <input type="date" className={inputCls} value={form.prazo} onChange={(e) => set("prazo", e.target.value)} />
-            </Campo>
-            <Campo rotulo="Responsável original (N1)" obrigatorio>
-              <input
-                className={inputCls}
-                value={form.responsavel}
-                onChange={(e) => set("responsavel", e.target.value)}
-                placeholder="Analista"
-              />
-            </Campo>
-          </div>
+            {!temSnowflake && (
+              <Alert variant="info">
+                <Database />
+                <AlertTitle>Snowflake ainda sem exportação</AlertTitle>
+                <AlertDescription>
+                  Reclamações fechadas e Anexo IV entram no mapa quando o script scripts/exportar_snowflake.py é executado. Hoje o mapa usa
+                  as demandas MRE e as notícias.
+                </AlertDescription>
+              </Alert>
+            )}
 
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              className="size-4 accent-[var(--destructive)]"
-              checked={form.emergencial}
-              onChange={(e) => set("emergencial", e.target.checked)}
-            />
-            Demanda emergencial (risco à segurança, crise de imagem ou situação institucional grave)
-          </label>
+            <dl className="grid grid-cols-4 divide-x rounded-md border">
+              {(Object.keys(NIVEL_UI) as Nivel[]).map((n) => {
+                const { Icone } = NIVEL_UI[n];
+                return (
+                  <div key={n} className="px-3 py-2">
+                    <dt className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                      <Icone className="size-3" style={{ color: COR_NIVEL[n] }} /> {n}
+                    </dt>
+                    <dd className="text-title font-semibold tabular">{contagem(n)}</dd>
+                  </div>
+                );
+              })}
+            </dl>
 
-          {form.emergencial && (
-            <Alert variant="destructive" className="border-red-200 bg-red-50">
-              <Siren />
-              <AlertTitle>Acionamento simultâneo dos níveis</AlertTitle>
-              <AlertDescription>
-                Demandas emergenciais não aguardam a régua convencional: os níveis necessários são acionados ao salvar.
-              </AlertDescription>
-            </Alert>
-          )}
-
-          <Campo rotulo="Documentos e evidências">
-            <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed px-3 py-3 text-sm text-muted-foreground hover:bg-muted">
-              <Paperclip className="size-4" />
-              {form.anexos.length ? form.anexos.join(", ") : "Anexar ofício, fotos, protocolos…"}
-              <input
-                type="file"
-                multiple
-                className="hidden"
-                onChange={(e) => set("anexos", Array.from(e.target.files ?? []).map((f) => f.name))}
-              />
-            </label>
-          </Campo>
-
-          <div className="flex items-center justify-between gap-3 border-t pt-4">
-            <p className="text-xs text-muted-foreground">
-              Protocolo gerado ao salvar. O responsável original acompanha a demanda até o encerramento.
-            </p>
-            <button
-              type="submit"
-              className="flex items-center gap-2 rounded-lg bg-eq-navy-900 px-4 py-2.5 text-sm font-semibold text-white shadow hover:bg-eq-navy-800"
-            >
-              <Save className="size-4" /> Cadastrar demanda
-            </button>
-          </div>
-        </form>
-
-        {/* Mapa de calor */}
-        <section className="flex flex-col gap-3 rounded-xl border bg-card p-5 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="flex items-center gap-2 font-semibold text-eq-navy-900">
-              <Flame className="size-5 text-[#ef7d22]" /> Mapa de calor por município (Pará)
-            </h3>
-            <label className="flex items-center gap-2 text-xs text-muted-foreground">
-              <input
-                type="checkbox"
-                className="size-4 accent-[var(--eq-navy-900)]"
-                checked={incluirWeb}
-                onChange={(e) => setIncluirWeb(e.target.checked)}
-              />
-              Incluir sinais da web (Radar)
-            </label>
-          </div>
-
-          <div className="grid grid-cols-4 gap-2 text-center">
-            {(["Crítico", "Atenção", "Baixo Risco"] as Nivel[]).map((n) => (
-              <div key={n} className="rounded-lg py-2 text-white" style={{ backgroundColor: COR_NIVEL[n] }}>
-                <div className="text-xl font-bold">{contagem(n)}</div>
-                <div className="text-[11px] font-medium">{n}</div>
-              </div>
-            ))}
-            <div className="rounded-lg bg-muted py-2 text-muted-foreground">
-              <div className="text-xl font-bold">{semEvidencia}</div>
-              <div className="text-[11px] font-medium">Sem Evidências</div>
-            </div>
-          </div>
-
-          {municipioSel && (
-            <Alert
-              className={cn(
-                riscoSel?.nivel === "Crítico" && "border-red-200 bg-red-50 text-red-800",
-                riscoSel?.nivel === "Atenção" && "border-amber-200 bg-amber-50 text-amber-900",
-                (!riscoSel || riscoSel.nivel === "Baixo Risco") && "border-eq-blue-100 bg-eq-blue-100/50",
-              )}
-            >
-              <MapPin />
-              <AlertTitle>
-                {municipioSel.nome} · {riscoSel?.nivel ?? "Sem Evidências"}
-                {riscoSel ? ` (índice ${riscoSel.indice})` : ""}
-              </AlertTitle>
-              <AlertDescription className="text-current/80">
-                {riscoSel
-                  ? `${riscoSel.demandas} demanda(s) em aberto e ${riscoSel.sinaisWeb} sinal(is) na web no período.${
-                      riscoSel.temMP ? " Há demanda do Ministério Público." : ""
-                    } ${riscoSel.nivel === "Crítico" || riscoSel.nivel === "Atenção" ? "Verifique reincidência antes de definir o responsável." : ""}`
-                  : "Nenhum sinal no período para este município."}
-              </AlertDescription>
-            </Alert>
-          )}
-
-          <div className="relative z-0 h-[420px] overflow-hidden rounded-lg border">
-            <MapaCalor
-              riscos={riscos}
-              selecionado={municipioSel}
-              onSelecionar={(m) => set("municipio", m.chave)}
-            />
-          </div>
-
-          <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
-            {(Object.keys(COR_NIVEL) as Nivel[]).map((n) => (
-              <span key={n} className="flex items-center gap-1.5">
-                <span className="size-2.5 rounded-full" style={{ backgroundColor: COR_NIVEL[n] }} /> {n}
-              </span>
-            ))}
-            <span className="ml-auto">Clique em um município para selecioná-lo no cadastro.</span>
-          </div>
-
-          <div>
-            <h4 className="mb-2 text-sm font-semibold text-eq-navy-900">Top 8 municípios por índice</h4>
-            <ol className="grid gap-1.5 sm:grid-cols-2">
-              {riscos.slice(0, 8).map((r, i) => (
-                <li key={r.municipio.chave}>
-                  <button
-                    type="button"
-                    onClick={() => set("municipio", r.municipio.chave)}
-                    className="flex w-full items-center gap-2 rounded-lg bg-muted px-3 py-1.5 text-left text-sm hover:bg-accent"
-                  >
-                    <span className="w-4 text-xs text-muted-foreground">{i + 1}</span>
-                    <span className="size-2.5 rounded-full" style={{ backgroundColor: COR_NIVEL[r.nivel] }} />
-                    <span className="flex-1 truncate font-medium">{r.municipio.nome}</span>
-                    <span className="text-xs tabular-nums text-muted-foreground">{r.indice}</span>
-                  </button>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-      </div>
-
-      {/* Cadastradas */}
-      <section className="rounded-xl border bg-card p-4 shadow-sm">
-        <h3 className="mb-3 font-semibold text-eq-navy-900">Demandas cadastradas neste navegador</h3>
-        {cadastradas.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nenhuma demanda cadastrada ainda.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-left text-xs">
-              <thead>
-                <tr className="border-b bg-muted/60 text-[11px] uppercase tracking-wide text-muted-foreground">
-                  {["Protocolo", "Origem", "Município", "Assunto", "Criticidade", "Prazo", "Responsável", ""].map((h) => (
-                    <th key={h} className="px-3 py-2 font-semibold">
-                      {h}
-                    </th>
+            {municipioSel && (
+              <div className="rounded-md border bg-muted/40 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="flex items-center gap-1.5 text-body font-medium">
+                    <MapPin className="size-4 text-navy-700" /> {municipioSel.nome}
+                  </p>
+                  {(() => {
+                    const n: Nivel = riscoSel?.nivel ?? "Sem Evidências";
+                    const { Icone, variant } = NIVEL_UI[n];
+                    return (
+                      <Badge variant={variant}>
+                        <Icone /> {n}
+                        {riscoSel ? ` · ${riscoSel.indice}` : ""}
+                      </Badge>
+                    );
+                  })()}
+                </div>
+                <dl className="mt-2 grid grid-cols-5 gap-2 text-center">
+                  {(Object.keys(FONTES) as Fonte[]).map((f) => (
+                    <div key={f}>
+                      <dd className="text-body font-semibold tabular">{riscoSel?.porFonte[f] ?? 0}</dd>
+                      <dt className="text-[10px] leading-tight text-muted-foreground">{FONTES[f].rotulo}</dt>
+                    </div>
                   ))}
-                </tr>
-              </thead>
-              <tbody>
-                {cadastradas.map((d) => (
-                  <tr key={d.protocolo} className="border-b last:border-0">
-                    <td className="px-3 py-2 font-semibold text-eq-navy-800">{d.protocolo}</td>
-                    <td className="px-3 py-2">{d.origem}</td>
-                    <td className="px-3 py-2">{d.municipioNome}</td>
-                    <td className="px-3 py-2">{d.assunto}</td>
-                    <td className="px-3 py-2">
-                      {d.criticidade}
-                      {d.emergencial && " · emergencial"}
-                    </td>
-                    <td className="px-3 py-2 tabular-nums">{br(d.prazo)}</td>
-                    <td className="px-3 py-2">{d.responsavel}</td>
-                    <td className="px-3 py-2 text-right">
+                </dl>
+                {(riscoSel?.nivel === "Crítico" || riscoSel?.nivel === "Atenção") && (
+                  <p className="mt-2 text-caption text-warning">Município com concentração de sinais: verifique reincidência antes de definir o responsável.</p>
+                )}
+              </div>
+            )}
+
+            <div className="relative z-0 h-[380px] overflow-hidden rounded-md border">
+              <MapaCalor riscos={riscos} selecionado={municipioSel} onSelecionar={(m) => set("municipio", m.chave)} />
+            </div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-muted-foreground">
+              {(Object.keys(NIVEL_UI) as Nivel[]).map((n) => (
+                <span key={n} className="flex items-center gap-1.5">
+                  <span className="size-2.5 rounded-full ring-2 ring-white" style={{ backgroundColor: COR_NIVEL[n] }} /> {n}
+                </span>
+              ))}
+              <span className="ml-auto">Clique no mapa para selecionar</span>
+            </div>
+
+            <div>
+              <p className="mb-1 text-caption font-medium text-muted-foreground">Maiores índices</p>
+              <ol className="divide-y rounded-md border">
+                {riscos.slice(0, 6).map((r, i) => {
+                  const { Icone } = NIVEL_UI[r.nivel];
+                  return (
+                    <li key={r.municipio.chave}>
                       <button
                         type="button"
-                        onClick={() => removerDemanda(d.protocolo)}
-                        className="rounded p-1 text-muted-foreground hover:bg-red-50 hover:text-destructive"
-                        aria-label={`Remover ${d.protocolo}`}
+                        onClick={() => set("municipio", r.municipio.chave)}
+                        className={cn(
+                          "flex h-9 w-full items-center gap-2.5 px-3 text-left text-body hover:bg-muted/60",
+                          form.municipio === r.municipio.chave && "bg-navy-50",
+                        )}
                       >
-                        <Trash2 className="size-4" />
+                        <span className="w-4 text-caption text-subtle-foreground tabular">{i + 1}</span>
+                        <Icone className="size-3.5" style={{ color: COR_NIVEL[r.nivel] }} aria-label={r.nivel} />
+                        <span className="flex-1 truncate">{r.municipio.nome}</span>
+                        <span className="text-caption text-muted-foreground tabular">{r.sinais} sinais</span>
+                        <span className="w-8 text-right font-medium tabular">{r.indice}</span>
                       </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader className="border-b pb-4">
+          <div>
+            <CardTitle>Cadastradas neste navegador</CardTitle>
+            <CardDescription>Protótipo: os registros ficam no navegador até a integração com o backend.</CardDescription>
           </div>
+          <Badge variant="neutral" className="tabular">{cadastradas.length}</Badge>
+        </CardHeader>
+        {cadastradas.length === 0 ? (
+          <div className="px-5 py-10 text-center">
+            <p className="text-body font-medium">Nenhuma demanda cadastrada</p>
+            <p className="text-caption text-muted-foreground">As demandas salvas no formulário aparecem aqui.</p>
+          </div>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead>Protocolo</TableHead>
+                <TableHead>Assunto</TableHead>
+                <TableHead>Município</TableHead>
+                <TableHead>Criticidade</TableHead>
+                <TableHead>Vencimento</TableHead>
+                <TableHead>Responsável</TableHead>
+                <TableHead className="w-10" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {cadastradas.map((d) => (
+                <TableRow key={d.protocolo}>
+                  <TableCell className="font-medium text-navy-800 tabular">{d.protocolo}</TableCell>
+                  <TableCell>
+                    <span className="block max-w-72 truncate">{d.assunto}</span>
+                    <span className="block text-caption text-muted-foreground">{d.origem}</span>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">{d.municipioNome}</TableCell>
+                  <TableCell>
+                    {d.emergencial ? (
+                      <Badge variant="destructive">
+                        <Siren /> Emergencial
+                      </Badge>
+                    ) : (
+                      <Badge variant={d.criticidade === "Alta" ? "warning" : "neutral"}>{d.criticidade}</Badge>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-muted-foreground tabular">{br(d.prazo)}</TableCell>
+                  <TableCell>{d.responsavel}</TableCell>
+                  <TableCell>
+                    <Button variant="ghost" size="icon-sm" onClick={() => removerDemanda(d.protocolo)} aria-label={`Remover ${d.protocolo}`}>
+                      <Trash2 />
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         )}
-        <p className="mt-3 text-xs text-muted-foreground">
-          Protótipo: os cadastros ficam salvos no navegador (localStorage). Mapa: demandas em aberto ilustrativas + sinais
-          elegíveis do coletor de notícias do Radar, com o índice de risco do Radar Equatorial.
-        </p>
-      </section>
-    </div>
+      </Card>
+    </>
   );
 }

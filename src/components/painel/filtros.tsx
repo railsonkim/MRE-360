@@ -1,52 +1,31 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarDays, ChevronDown, MapPin, Settings2 } from "lucide-react";
+import { Select } from "@/components/ui/input";
 
-function Seletor({
-  icone,
-  rotulo,
-  opcoes,
-}: {
-  icone: React.ReactNode;
-  rotulo: string;
-  opcoes: string[];
-}) {
-  const [valor, setValor] = useState(opcoes[0]);
-  return (
-    <label className="relative flex min-w-40 items-center gap-2 rounded-lg border bg-card px-3 py-1.5 shadow-sm">
-      <span className="text-eq-navy-800">{icone}</span>
-      <span className="flex flex-col leading-tight">
-        <span className="text-[10px] text-muted-foreground">{rotulo}</span>
-        <select
-          value={valor}
-          onChange={(e) => setValor(e.target.value)}
-          className="appearance-none bg-transparent pr-6 text-sm font-semibold outline-none"
-        >
-          {opcoes.map((o) => (
-            <option key={o}>{o}</option>
-          ))}
-        </select>
-      </span>
-      <ChevronDown className="pointer-events-none absolute right-2 size-4 text-muted-foreground" />
-    </label>
-  );
-}
+const OPCOES = {
+  periodo: ["Dezembro de 2026", "Novembro de 2026", "Outubro de 2026", "Últimos 90 dias"],
+  regional: ["Todas as regionais", "Sul", "Norte", "Nordeste", "Centro", "Oeste"],
+  municipio: ["Todos os municípios", "Marabá", "Parauapebas", "Redenção", "Tucuruí", "Canaã dos Carajás"],
+};
 
 export function Filtros() {
+  const [v, setV] = useState({ periodo: OPCOES.periodo[0], regional: OPCOES.regional[0], municipio: OPCOES.municipio[0] });
   return (
-    <div className="flex flex-wrap gap-2">
-      <Seletor
-        icone={<CalendarDays className="size-5" />}
-        rotulo="Período"
-        opcoes={["01/12/2026 – 31/12/2026", "01/11/2026 – 30/11/2026", "01/10/2026 – 31/10/2026"]}
-      />
-      <Seletor icone={<MapPin className="size-5" />} rotulo="Regional" opcoes={["Sul", "Norte", "Nordeste", "Centro"]} />
-      <Seletor
-        icone={<Settings2 className="size-5" />}
-        rotulo="Município"
-        opcoes={["Todos", "Marabá", "Parauapebas", "Redenção", "Tucuruí", "Canaã dos Carajás"]}
-      />
+    <div className="flex flex-wrap items-center gap-2">
+      {(Object.keys(OPCOES) as (keyof typeof OPCOES)[]).map((k) => (
+        <Select
+          key={k}
+          aria-label={k}
+          value={v[k]}
+          onChange={(e) => setV((x) => ({ ...x, [k]: e.target.value }))}
+          className="w-48"
+        >
+          {OPCOES[k].map((o) => (
+            <option key={o}>{o}</option>
+          ))}
+        </Select>
+      ))}
     </div>
   );
 }

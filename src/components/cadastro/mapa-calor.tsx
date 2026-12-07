@@ -20,7 +20,7 @@ function CamadaCalor({ riscos }: { riscos: RiscoMunicipio[] }) {
       blur: 28,
       minOpacity: 0.35,
       max: 0.7,
-      gradient: { 0.2: "#8cc63f", 0.45: "#f2b417", 0.7: "#ef7d22", 1: "#d6322b" },
+      gradient: { 0.25: "#fde7a8", 0.5: "#f5b23d", 0.75: "#e0661b", 1: "#b3261e" },
     }) as unknown as Layer; // tipos do plugin miram o Leaflet 2; em runtime é um L.Layer
     camada.addTo(map);
     return () => {
@@ -62,17 +62,17 @@ export default function MapaCalor({
             center={[r.municipio.lat, r.municipio.lng]}
             radius={ativo ? 10 : 4 + Math.sqrt(r.sinais) * 1.6}
             pathOptions={{
-              color: ativo ? "#062a5f" : "#ffffff",
-              weight: ativo ? 3 : 1,
+              color: ativo ? "#0a2a5c" : "#ffffff",
+              weight: ativo ? 3 : 1.5,
               fillColor: COR_NIVEL[r.nivel],
               fillOpacity: 0.95,
             }}
             eventHandlers={{ click: () => onSelecionar?.(r.municipio) }}
           >
-            <Tooltip direction="top">
+            <Tooltip direction="top" className="mre-tooltip">
               <strong>{r.municipio.nome}</strong> · {r.nivel}
               <br />
-              {r.demandas} demandas · {r.sinaisWeb} sinais web · índice {r.indice}
+              {r.sinais} sinais · índice {r.indice}
             </Tooltip>
           </CircleMarker>
         );

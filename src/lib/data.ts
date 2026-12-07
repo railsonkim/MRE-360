@@ -75,21 +75,20 @@ export const DEMANDAS: Demanda[] = [
   { protocolo: "MRE-1239", origem: "Influenciadores", municipio: "Tucuruí", assunto: "Oscilação de tensão – vídeo", nivel: "N2", prazo: "30/11/2026", consumo: 100, status: "Resolvida", responsavel: "Marcos Dias" },
 ];
 
-export const FUNCIONALIDADES = [
-  { titulo: "Registro centralizado", texto: "Cadastro de demandas de todos os canais (ANEEL, MP, Prefeituras, etc.)." },
-  { titulo: "Gestão por níveis (N1 a N6)", texto: "Controle de responsabilidade, prazos e autonomia." },
-  { titulo: "Escalonamento automático", texto: "Avança o nível conforme prazo, criticidade ou impedimento." },
-  { titulo: "Alertas e cobranças", texto: "Notificações por e-mail e Teams, com ações e prazos." },
-  { titulo: "Evidências e histórico", texto: "Anexos, ações realizadas, responsáveis e rastreabilidade completa." },
-  { titulo: "Dashboard e indicadores", texto: "Resolutividade, prazos, gargalos, origem e performance da equipe." },
-  { titulo: "Relatórios executivos", texto: "Visão gerencial e estratégica por período, regional e município." },
-  { titulo: "Acesso por perfil", texto: "Visões personalizadas (analista, líder, executivo, gerente, superintendente e estrutura tática)." },
+// Metas do modelo MRE (Especificação Funcional, cap. 07) e realizado ilustrativo.
+// Para "≤" a meta é teto (quanto menor, melhor).
+export const METAS: { indicador: string; meta: number; realizado: number; sentido: "min" | "max" }[] = [
+  { indicador: "Resolução no N1", meta: 70, realizado: 70.0, sentido: "min" },
+  { indicador: "Resolução até o Líder (N2)", meta: 85, realizado: 85.0, sentido: "min" },
+  { indicador: "Resolução até o Executivo (N3)", meta: 93, realizado: 93.1, sentido: "min" },
+  { indicador: "Cumprimento dos prazos", meta: 100, realizado: 98.2, sentido: "min" },
+  { indicador: "Encerramento com evidência", meta: 100, realizado: 96.4, sentido: "min" },
+  { indicador: "Reincidência", meta: 5, realizado: 4.1, sentido: "max" },
 ];
 
-export const METAS = [
-  { valor: "≥ 70%", rotulo: "resolução no N1" },
-  { valor: "≥ 85%", rotulo: "até o Líder" },
-  { valor: "≥ 93%", rotulo: "até o Executivo" },
-  { valor: "100%", rotulo: "cumprimento de prazos" },
-  { valor: "≤ 5%", rotulo: "reincidência" },
+export const SEMANAS = [
+  { semana: "Sem. 1", recebidas: 110, resolvidas: 100 },
+  { semana: "Sem. 2", recebidas: 135, resolvidas: 120 },
+  { semana: "Sem. 3", recebidas: 140, resolvidas: 125 },
+  { semana: "Sem. 4", recebidas: 115, resolvidas: 105 },
 ];

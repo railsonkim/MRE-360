@@ -1,41 +1,66 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter";
 
 @custom-variant dark (&:is(.dark *));
 
-/*
- * Paleta Equatorial Energia (aproximada a partir do Painel Executivo MRE 360):
- * azul-marinho institucional + verde-limão de destaque.
- */
+/* ==========================================================================
+   MRE 360 · Design tokens
+   Marca Equatorial: azul-marinho institucional (primária) + verde (acento).
+   Regras:
+   - Azul-marinho = ação primária, navegação e dados (série única).
+   - Verde da marca = acento pontual (marca, foco de navegação). Não é cor de status.
+   - Status (sucesso/atenção/crítico/info) são reservados e sempre vêm com ícone + rótulo.
+   - Neutros frios (slate) para superfícies, bordas e textos.
+   ========================================================================== */
 :root {
-  --radius: 0.75rem;
+  --radius: 0.5rem;
 
-  --eq-navy-950: #031a3d;
-  --eq-navy-900: #062a5f;
-  --eq-navy-800: #0a3a80;
-  --eq-blue-600: #1559b7;
-  --eq-blue-100: #e6eefb;
-  --eq-green-500: #8cc63f;
-  --eq-green-600: #6fae2b;
-  --eq-green-100: #eef7e2;
+  /* Marca */
+  --brand-navy-950: #04173a;
+  --brand-navy-900: #0a2a5c;
+  --brand-navy-800: #0f3a7a;
+  --brand-navy-700: #1a4f9c;
+  --brand-navy-600: #2563b8;
+  --brand-navy-100: #e5edf8;
+  --brand-navy-50: #f2f6fc;
+  --brand-green-500: #84bd2f;
+  --brand-green-600: #6a9e1f;
 
-  --background: #f3f6fb;
-  --foreground: #0b1b33;
+  /* Superfícies e texto */
+  --background: #f5f7fa;
+  --foreground: #0f172a;
   --card: #ffffff;
-  --card-foreground: #0b1b33;
-  --primary: var(--eq-navy-900);
+  --card-foreground: #0f172a;
+  --muted: #f1f4f8;
+  --muted-foreground: #5b6779;
+  --subtle-foreground: #8792a2;
+  --border: #e3e8ef;
+  --input: #d5dce6;
+  --ring: #2563b8;
+
+  --primary: var(--brand-navy-900);
+  --primary-hover: var(--brand-navy-800);
   --primary-foreground: #ffffff;
-  --secondary: var(--eq-green-500);
-  --secondary-foreground: var(--eq-navy-950);
-  --muted: #eef2f8;
-  --muted-foreground: #5b6b82;
-  --accent: var(--eq-blue-100);
-  --accent-foreground: var(--eq-navy-900);
-  --destructive: #d6322b;
-  --warning: #f2a516;
-  --success: #2e9e44;
-  --border: #dde4ef;
-  --input: #dde4ef;
-  --ring: var(--eq-blue-600);
+  --secondary: #eef2f7;
+  --secondary-foreground: #0f172a;
+  --accent: var(--brand-navy-50);
+  --accent-foreground: var(--brand-navy-900);
+
+  /* Status (reservados) */
+  --success: #15803d;
+  --success-bg: #ecfdf3;
+  --success-border: #b7e4c7;
+  --warning: #b45309;
+  --warning-mark: #e59a12;
+  --warning-bg: #fff8eb;
+  --warning-border: #f6d9a8;
+  --destructive: #c62828;
+  --destructive-bg: #fef2f2;
+  --destructive-border: #f5c2c2;
+  --info: var(--brand-navy-700);
+  --info-bg: var(--brand-navy-50);
+  --info-border: #cddcf1;
+  --neutral-mark: #a3adbb;
 }
 
 @theme inline {
@@ -43,44 +68,86 @@
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-warning: var(--warning);
-  --color-success: var(--success);
+  --color-subtle-foreground: var(--subtle-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
 
-  --color-eq-navy-950: var(--eq-navy-950);
-  --color-eq-navy-900: var(--eq-navy-900);
-  --color-eq-navy-800: var(--eq-navy-800);
-  --color-eq-blue-600: var(--eq-blue-600);
-  --color-eq-blue-100: var(--eq-blue-100);
-  --color-eq-green-500: var(--eq-green-500);
-  --color-eq-green-600: var(--eq-green-600);
-  --color-eq-green-100: var(--eq-green-100);
+  --color-success: var(--success);
+  --color-success-bg: var(--success-bg);
+  --color-success-border: var(--success-border);
+  --color-warning: var(--warning);
+  --color-warning-mark: var(--warning-mark);
+  --color-warning-bg: var(--warning-bg);
+  --color-warning-border: var(--warning-border);
+  --color-destructive: var(--destructive);
+  --color-destructive-bg: var(--destructive-bg);
+  --color-destructive-border: var(--destructive-border);
+  --color-info: var(--info);
+  --color-info-bg: var(--info-bg);
+  --color-info-border: var(--info-border);
+  --color-neutral-mark: var(--neutral-mark);
 
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
+  --color-navy-950: var(--brand-navy-950);
+  --color-navy-900: var(--brand-navy-900);
+  --color-navy-800: var(--brand-navy-800);
+  --color-navy-700: var(--brand-navy-700);
+  --color-navy-600: var(--brand-navy-600);
+  --color-navy-100: var(--brand-navy-100);
+  --color-navy-50: var(--brand-navy-50);
+  --color-brand-green: var(--brand-green-500);
+  --color-brand-green-600: var(--brand-green-600);
+
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
   --radius-xl: calc(var(--radius) + 4px);
 
-  --font-sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial,
-    sans-serif;
+  --font-sans: "Inter Variable", "Segoe UI", system-ui, sans-serif;
+
+  /* Escala tipográfica do sistema */
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.25rem;
+  --text-title: 1rem;
+  --text-title--line-height: 1.5rem;
+  --text-heading: 1.375rem;
+  --text-heading--line-height: 1.75rem;
+  --text-metric: 1.75rem;
+  --text-metric--line-height: 2.125rem;
+
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 3px rgb(15 23 42 / 0.04);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    @apply bg-background text-foreground;
+  html {
+    font-feature-settings: "cv11", "ss01";
   }
+  body {
+    @apply bg-background text-body text-foreground;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Leaflet: tooltips no padrão do sistema */
+.leaflet-tooltip.mre-tooltip {
+  @apply rounded-md border border-border bg-card px-2.5 py-1.5 text-caption text-foreground shadow-md;
+}
+.leaflet-container {
+  font-family: var(--font-sans);
 }

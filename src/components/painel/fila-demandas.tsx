@@ -1,111 +1,136 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Search } from "lucide-react";
+import { AlertOctagon, CheckCircle2, Clock3, Search } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DEMANDAS, NIVEIS, type Status } from "@/lib/data";
 import { cn } from "@/lib/utils";
 
 const FILTROS: ("Todas" | Status)[] = ["Todas", "Em tratamento", "Vencida", "Resolvida"];
 
-function corConsumo(p: number) {
-  if (p >= 80) return "bg-red-100 text-red-700";
-  if (p >= 50) return "bg-amber-100 text-amber-800";
-  return "bg-eq-green-100 text-eq-green-600";
-}
-
-const corStatus: Record<Status, string> = {
-  "Em tratamento": "bg-amber-50 text-amber-800 ring-amber-200",
-  Vencida: "bg-red-50 text-red-700 ring-red-200",
-  Resolvida: "bg-eq-green-100 text-green-800 ring-green-200",
+const STATUS: Record<Status, { variant: "warning" | "destructive" | "success"; Icone: typeof Clock3 }> = {
+  "Em tratamento": { variant: "warning", Icone: Clock3 },
+  Vencida: { variant: "destructive", Icone: AlertOctagon },
+  Resolvida: { variant: "success", Icone: CheckCircle2 },
 };
+
+function tomPrazo(p: number, status: Status) {
+  if (status === "Resolvida") return "success" as const;
+  if (p >= 80) return "destructive" as const;
+  if (p >= 50) return "warning" as const;
+  return "primary" as const;
+}
 
 export function FilaDemandas() {
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState<(typeof FILTROS)[number]>("Todas");
 
+  const contagem = (f: (typeof FILTROS)[number]) => (f === "Todas" ? DEMANDAS.length : DEMANDAS.filter((d) => d.status === f).length);
+
   const linhas = useMemo(() => {
     const q = busca.trim().toLowerCase();
-    return DEMANDAS.filter((d) => (filtro === "Todas" ? true : d.status === filtro)).filter((d) =>
-      q
-        ? [d.protocolo, d.origem, d.municipio, d.assunto, d.responsavel].some((v) => v.toLowerCase().includes(q))
-        : true,
+    return DEMANDAS.filter((d) => filtro === "Todas" || d.status === filtro).filter(
+      (d) => !q || [d.protocolo, d.origem, d.municipio, d.assunto, d.responsavel].some((v) => v.toLowerCase().includes(q)),
     );
   }, [busca, filtro]);
 
   return (
-    <section className="rounded-xl border bg-card p-4 shadow-sm">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-semibold text-eq-navy-900">Fila de Demandas (Visão Gerencial)</h2>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex rounded-lg border bg-muted p-0.5 text-xs">
-            {FILTROS.map((f) => (
-              <button
-                key={f}
-                onClick={() => setFiltro(f)}
-                className={cn(
-                  "rounded-md px-2.5 py-1 font-medium transition-colors",
-                  filtro === f ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {f}
-              </button>
-            ))}
-          </div>
-          <label className="flex items-center gap-2 rounded-lg border bg-card px-2.5 py-1.5 text-sm focus-within:ring-2 focus-within:ring-ring/40">
-            <Search className="size-4 text-muted-foreground" />
-            <input
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
-              placeholder="Buscar demanda..."
-              className="w-40 bg-transparent outline-none placeholder:text-muted-foreground"
-            />
-          </label>
+    <Card>
+      <CardHeader className="flex-wrap border-b pb-4">
+        <div>
+          <CardTitle>Fila de demandas</CardTitle>
+          <CardDescription>Ordenada por consumo do prazo. Gatilhos de escalonamento em 30, 50, 65, 80 e 90%.</CardDescription>
         </div>
+        <label className="flex h-8 w-60 items-center gap-2 rounded-md border border-input bg-card px-2.5 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/25">
+          <Search className="size-3.5 text-muted-foreground" />
+          <input
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            placeholder="Filtrar fila…"
+            className="w-full bg-transparent text-caption outline-none placeholder:text-subtle-foreground"
+          />
+        </label>
+      </CardHeader>
+
+      <div role="tablist" className="flex gap-4 border-b px-5">
+        {FILTROS.map((f) => (
+          <button
+            key={f}
+            role="tab"
+            aria-selected={filtro === f}
+            onClick={() => setFiltro(f)}
+            className={cn(
+              "-mb-px flex h-10 items-center gap-1.5 border-b-2 text-body transition-colors",
+              filtro === f ? "border-navy-900 font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {f}
+            <span className="rounded-full bg-muted px-1.5 text-[11px] text-muted-foreground tabular">{contagem(f)}</span>
+          </button>
+        ))}
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[880px] text-left text-xs">
-          <thead>
-            <tr className="border-b bg-muted/60 text-[11px] uppercase tracking-wide text-muted-foreground">
-              {["Protocolo", "Origem", "Município", "Assunto", "Nível atual", "Prazo", "% Prazo", "Status", "Responsável"].map((h) => (
-                <th key={h} className="px-3 py-2 font-semibold">
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {linhas.map((d) => {
+
+      <Table>
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead>Protocolo</TableHead>
+            <TableHead>Assunto</TableHead>
+            <TableHead>Município</TableHead>
+            <TableHead>Nível atual</TableHead>
+            <TableHead className="w-44">Prazo consumido</TableHead>
+            <TableHead>Vencimento</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead>Responsável</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {[...linhas]
+            .sort((a, b) => (a.status === "Resolvida" ? 1 : 0) - (b.status === "Resolvida" ? 1 : 0) || b.consumo - a.consumo)
+            .map((d) => {
               const nivel = NIVEIS.find((n) => n.id === d.nivel)!;
+              const st = STATUS[d.status];
               return (
-                <tr key={d.protocolo} className="border-b last:border-0 hover:bg-accent/50">
-                  <td className="px-3 py-2 font-semibold text-eq-navy-800">{d.protocolo}</td>
-                  <td className="px-3 py-2">{d.origem}</td>
-                  <td className="px-3 py-2">{d.municipio}</td>
-                  <td className="px-3 py-2">{d.assunto}</td>
-                  <td className="whitespace-nowrap px-3 py-2 font-semibold">
-                    {d.nivel} – {nivel.titulo}
-                  </td>
-                  <td className="px-3 py-2 tabular-nums">{d.prazo}</td>
-                  <td className="px-3 py-2">
-                    <span className={cn("rounded px-2 py-0.5 font-bold tabular-nums", corConsumo(d.consumo))}>{d.consumo}%</span>
-                  </td>
-                  <td className="px-3 py-2">
-                    <span className={cn("whitespace-nowrap rounded-full px-2 py-0.5 font-medium ring-1", corStatus[d.status])}>{d.status}</span>
-                  </td>
-                  <td className="px-3 py-2">{d.responsavel}</td>
-                </tr>
+                <TableRow key={d.protocolo} className="cursor-pointer">
+                  <TableCell className="font-medium text-navy-800 tabular">{d.protocolo}</TableCell>
+                  <TableCell>
+                    <span className="block max-w-64 truncate text-foreground">{d.assunto}</span>
+                    <span className="block text-caption text-muted-foreground">{d.origem}</span>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">{d.municipio}</TableCell>
+                  <TableCell>
+                    <Badge variant="outline">
+                      <span className="font-semibold">{d.nivel}</span> {nivel.titulo}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-2.5">
+                      <Progress value={d.consumo} tone={tomPrazo(d.consumo, d.status)} className="w-24" />
+                      <span className="w-9 text-right text-caption font-medium tabular">{d.consumo}%</span>
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground tabular">{d.prazo}</TableCell>
+                  <TableCell>
+                    <Badge variant={st.variant}>
+                      <st.Icone />
+                      {d.status}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>{d.responsavel}</TableCell>
+                </TableRow>
               );
             })}
-            {linhas.length === 0 && (
-              <tr>
-                <td colSpan={9} className="px-3 py-6 text-center text-muted-foreground">
-                  Nenhuma demanda encontrada.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-    </section>
+          {linhas.length === 0 && (
+            <TableRow className="hover:bg-transparent">
+              <TableCell colSpan={8} className="h-24 text-center text-muted-foreground">
+                Nenhuma demanda encontrada para este filtro.
+              </TableCell>
+            </TableRow>
+          )}
+        </TableBody>
+      </Table>
+    </Card>
   );
 }

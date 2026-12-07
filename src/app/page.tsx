@@ -1,297 +1,326 @@
+import Link from "next/link";
 import {
-  AlertTriangle,
-  ArrowRight,
-  ArrowRightLeft,
-  BarChart3,
-  Bell,
-  CalendarDays,
+  AlertOctagon,
+  ArrowUpRight,
   CheckCircle2,
-  CircleHelp,
   Clock3,
-  FileText,
-  Info,
-  LayoutList,
-  Lock,
-  Network,
-  Settings,
+  Inbox,
+  Plus,
   Target,
-  Users,
-  type LucideIcon,
 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { BarrasOrigem, DonutStatus, FunilNiveis } from "@/components/painel/charts";
+import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import {
+  DemandasPorOrigem,
+  RecebidasResolvidas,
+  ResolucaoPorNivel,
+  SituacaoDemandas,
+} from "@/components/painel/charts";
 import { FilaDemandas } from "@/components/painel/fila-demandas";
 import { Filtros } from "@/components/painel/filtros";
-import { Cabecalho, MenuLateral, MenuMobile } from "@/components/shell";
-import { DEMANDAS, FUNCIONALIDADES, KPIS, METAS, MUNICIPIOS_ABERTOS, NIVEIS } from "@/lib/data";
+import { AppShell, CabecalhoPagina } from "@/components/shell";
+import { KPIS, METAS, MUNICIPIOS_ABERTOS, NIVEIS } from "@/lib/data";
 import { cn } from "@/lib/utils";
 
-const ICONES_FUNC: LucideIcon[] = [LayoutList, Network, ArrowRightLeft, Bell, FileText, BarChart3, FileText, Lock];
+const fmt = (n: number) =>
+  n.toLocaleString("pt-BR", {
+    maximumFractionDigits: 1,
+    minimumFractionDigits: n % 1 ? 1 : 0,
+  });
 
-function Card({ className, children }: { className?: string; children: React.ReactNode }) {
-  return <section className={cn("rounded-xl border bg-card p-4 shadow-sm", className)}>{children}</section>;
-}
-
-function Kpi({
+function Indicador({
   rotulo,
   valor,
+  detalhe,
   icone: Icone,
-  tom,
+  tom = "neutro",
 }: {
   rotulo: string;
   valor: string;
-  icone: LucideIcon;
-  tom: "azul" | "verde" | "amarelo" | "vermelho";
+  detalhe: React.ReactNode;
+  icone: typeof Inbox;
+  tom?: "neutro" | "sucesso" | "atencao" | "critico";
 }) {
-  const tons = {
-    azul: "from-eq-blue-100 to-white text-eq-navy-800",
-    verde: "from-eq-green-100 to-white text-success",
-    amarelo: "from-amber-50 to-white text-warning",
-    vermelho: "from-red-50 to-white text-destructive",
+  const chip = {
+    neutro: "bg-navy-50 text-navy-700",
+    sucesso: "bg-success-bg text-success",
+    atencao: "bg-warning-bg text-warning",
+    critico: "bg-destructive-bg text-destructive",
   }[tom];
   return (
-    <div className={cn("flex items-center gap-3 rounded-xl border bg-gradient-to-br p-4 shadow-sm", tons)}>
-      <Icone className="size-10 shrink-0" strokeWidth={2.2} />
-      <div>
-        <p className="text-sm font-medium text-foreground/80">{rotulo}</p>
-        <p className={cn("text-3xl font-bold tabular-nums", tom === "azul" && "text-eq-navy-900")}>{valor}</p>
+    <Card className="p-4">
+      <div className="flex items-center justify-between">
+        <span className="text-caption font-medium text-muted-foreground">
+          {rotulo}
+        </span>
+        <span className={cn("grid size-7 place-items-center rounded-md", chip)}>
+          <Icone className="size-4" />
+        </span>
       </div>
-    </div>
+      <p className="mt-2 text-metric font-semibold tracking-tight text-foreground tabular">
+        {valor}
+      </p>
+      <p className="mt-0.5 text-caption text-muted-foreground">{detalhe}</p>
+    </Card>
   );
 }
 
 export default function PainelGerencial() {
-  const pendencias = DEMANDAS.filter((d) => d.status !== "Resolvida")
-    .sort((a, b) => b.consumo - a.consumo)
-    .slice(0, 4);
-
   return (
-    <div className="min-h-screen bg-background">
-      <Cabecalho />
-
-      <div className="mx-auto flex max-w-[1600px] gap-5 px-4 py-5 lg:px-6">
-        <MenuLateral />
-
-        {/* Conteúdo principal */}
-        <main className="min-w-0 flex-1 space-y-5">
-          <MenuMobile />
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-2xl font-bold text-eq-navy-900">Painel Gerencial</h2>
+    <AppShell trilha={["Painel gerencial"]}>
+      <CabecalhoPagina
+        titulo="Painel gerencial"
+        descricao="Gerência de Relacionamento · visão consolidada das demandas, prazos e resolutividade."
+        acoes={
+          <>
             <Filtros />
-            <div className="flex items-center gap-3">
-              <button className="relative rounded-full p-1.5 hover:bg-muted" aria-label="Alertas">
-                <Bell className="size-5 text-eq-navy-900" />
-                <span className="absolute -right-0.5 -top-0.5 grid size-4 place-items-center rounded-full bg-destructive text-[10px] font-bold text-white">
-                  3
-                </span>
-              </button>
-              <CircleHelp className="size-5 text-eq-navy-900" />
-              <div className="flex items-center gap-2 rounded-lg border bg-card px-3 py-1.5 shadow-sm">
-                <span className="grid size-8 place-items-center rounded-full bg-eq-navy-900 text-xs font-bold text-white">
-                  FN
-                </span>
-                <span className="leading-tight">
-                  <span className="block text-sm font-semibold">Frederico Nolasco</span>
-                  <span className="block text-xs text-muted-foreground">Gerente</span>
-                </span>
-              </div>
+            <Link href="/nova-demanda" className={buttonVariants()}>
+              <Plus /> Nova demanda
+            </Link>
+          </>
+        }
+      />
+
+      <Alert variant="destructive">
+        <AlertOctagon />
+        <AlertTitle>{KPIS.vencidas} demandas com prazo vencido</AlertTitle>
+        <AlertDescription>
+          Definir intervenção e registrar evidência para retorno ao cliente.
+          Outras {KPIS.proximasDoPrazo} demandas estão próximas do prazo.
+        </AlertDescription>
+      </Alert>
+
+      <section
+        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5"
+        aria-label="Indicadores"
+      >
+        <Indicador
+          rotulo="Recebidas"
+          valor={fmt(KPIS.recebidas)}
+          icone={Inbox}
+          detalhe="no período selecionado"
+        />
+        <Indicador
+          rotulo="Resolvidas"
+          valor={fmt(KPIS.resolvidas)}
+          icone={CheckCircle2}
+          tom="sucesso"
+          detalhe="90,0% do total recebido"
+        />
+        <Indicador
+          rotulo="Em tratamento"
+          valor={fmt(KPIS.emTratamento)}
+          icone={Clock3}
+          tom="atencao"
+          detalhe={`${KPIS.proximasDoPrazo} próximas do prazo`}
+        />
+        <Indicador
+          rotulo="Vencidas"
+          valor={fmt(KPIS.vencidas)}
+          icone={AlertOctagon}
+          tom="critico"
+          detalhe="1,8% · exigem ação imediata"
+        />
+        <Indicador
+          rotulo="Resolutividade até N3"
+          valor={`${fmt(KPIS.resolutividadeAteN3)}%`}
+          icone={Target}
+          detalhe={
+            <span className="inline-flex items-center gap-1">
+              Meta ≥ 93%{" "}
+              <Badge variant="success" className="px-1.5 py-0">
+                atingida
+              </Badge>
+            </span>
+          }
+        />
+      </section>
+
+      <section className="grid gap-4 xl:grid-cols-12">
+        <Card className="xl:col-span-5">
+          <CardHeader>
+            <div>
+              <CardTitle>Resolução por nível hierárquico</CardTitle>
+              <CardDescription>
+                Percentual resolvido em cada nível e acumulado (a cada 100
+                demandas)
+              </CardDescription>
             </div>
-          </div>
+          </CardHeader>
+          <CardContent>
+            <ResolucaoPorNivel />
+          </CardContent>
+        </Card>
+        <Card className="xl:col-span-3">
+          <CardHeader>
+            <div>
+              <CardTitle>Situação das demandas</CardTitle>
+              <CardDescription>Dezembro de 2026</CardDescription>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <SituacaoDemandas />
+          </CardContent>
+        </Card>
+        <Card className="xl:col-span-4">
+          <CardHeader>
+            <div>
+              <CardTitle>Recebidas × resolvidas</CardTitle>
+              <CardDescription>Volume semanal no período</CardDescription>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <RecebidasResolvidas />
+          </CardContent>
+        </Card>
+      </section>
 
-          {/* Alertas (shadcn/ui Alert) */}
-          <div className="grid gap-3 md:grid-cols-2">
-            <Alert variant="destructive" className="border-red-200 bg-red-50">
-              <AlertTriangle />
-              <AlertTitle>{KPIS.vencidas} demandas vencidas exigem ação imediata</AlertTitle>
-              <AlertDescription>
-                Violação de prazo registrada. Defina a intervenção e registre a evidência para retorno ao cliente.
-              </AlertDescription>
-            </Alert>
-            <Alert className="border-amber-200 bg-amber-50 text-amber-900">
-              <Clock3 />
-              <AlertTitle>{KPIS.proximasDoPrazo} demandas próximas do prazo</AlertTitle>
-              <AlertDescription className="text-amber-900/80">
-                MRE-1248 atinge 65% do prazo: próximo gatilho é o N4 – Gerente.
-              </AlertDescription>
-            </Alert>
-          </div>
+      <FilaDemandas />
 
-          {/* KPIs */}
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-            <Kpi rotulo="Demandas Recebidas" valor={String(KPIS.recebidas)} icone={FileText} tom="azul" />
-            <Kpi rotulo="Resolvidas" valor={String(KPIS.resolvidas)} icone={CheckCircle2} tom="verde" />
-            <Kpi rotulo="Em Tratamento" valor={String(KPIS.emTratamento)} icone={Clock3} tom="amarelo" />
-            <Kpi rotulo="Vencidas" valor={String(KPIS.vencidas)} icone={AlertTriangle} tom="vermelho" />
-            <Kpi
-              rotulo="Resolutividade até N3"
-              valor={`${KPIS.resolutividadeAteN3.toFixed(1).replace(".", ",")}%`}
-              icone={Target}
-              tom="verde"
-            />
-          </div>
-
-          {/* Gráficos */}
-          <div className="grid gap-4 xl:grid-cols-3">
-            <Card>
-              <h3 className="mb-3 font-semibold text-eq-navy-900">Funil de Resolutividade por Nível</h3>
-              <FunilNiveis />
-            </Card>
-            <Card>
-              <h3 className="mb-3 font-semibold text-eq-navy-900">Status das Demandas</h3>
-              <DonutStatus />
-            </Card>
-            <Card>
-              <h3 className="mb-3 font-semibold text-eq-navy-900">Demandas por Origem</h3>
-              <BarrasOrigem />
-            </Card>
-          </div>
-
-          <FilaDemandas />
-
-          {/* Fluxo do processo */}
-          <Card>
-            <h3 className="mb-4 flex items-center gap-2 font-semibold text-eq-navy-900">
-              <Users className="size-5 text-eq-blue-600" /> Fluxo do Processo (modelo de trabalho)
-            </h3>
-            <ol className="grid grid-cols-2 items-stretch gap-2 sm:grid-cols-4 xl:grid-cols-8">
-              <li className="flex min-w-0 flex-col items-center justify-center rounded-lg border-2 border-eq-blue-100 bg-white p-3 text-center">
-                <Users className="mb-1 size-6 text-eq-blue-600" />
-                <span className="font-bold text-eq-navy-900">Demanda</span>
-                <span className="text-[11px] text-muted-foreground">(Cliente / Stakeholder)</span>
-              </li>
-              {NIVEIS.map((n) => (
-                <li key={n.id} className="flex min-w-0 items-center gap-1">
-                  <ArrowRight className="hidden size-4 shrink-0 text-eq-navy-800 xl:block" />
-                  <div
-                    className="flex h-full min-w-0 flex-1 flex-col items-center justify-center rounded-lg px-1.5 py-3 text-center"
-                    style={{ backgroundColor: `${n.cor}22`, borderBottom: `3px solid ${n.cor}` }}
-                  >
-                    <span className="text-xl font-extrabold" style={{ color: n.cor }}>
-                      {n.id}
-                    </span>
-                    <span className="text-xs font-semibold leading-tight hyphens-auto [overflow-wrap:anywhere]" lang="pt-BR">{n.titulo}</span>
-                    <span className="text-[11px] text-muted-foreground">{n.papel}</span>
-                    <span className="mt-1 rounded bg-white/70 px-1.5 text-[10px] font-medium text-eq-navy-800">
-                      gatilho {n.gatilho}% do prazo
-                    </span>
+      <section className="grid gap-4 xl:grid-cols-12">
+        <Card className="xl:col-span-4">
+          <CardHeader>
+            <div>
+              <CardTitle>Demandas por origem</CardTitle>
+              <CardDescription>Total recebido no período</CardDescription>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <DemandasPorOrigem />
+          </CardContent>
+        </Card>
+        <Card className="xl:col-span-3">
+          <CardHeader>
+            <div>
+              <CardTitle>Em aberto por município</CardTitle>
+              <CardDescription>Maiores concentrações</CardDescription>
+            </div>
+            <Link href="/nova-demanda" aria-label="Abrir mapa de calor" title="Abrir mapa de calor" className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }), "-mr-2 -mt-1")}>
+              <ArrowUpRight />
+            </Link>
+          </CardHeader>
+          <CardContent className="pb-3">
+            <ul className="divide-y">
+              {MUNICIPIOS_ABERTOS.map((m) => (
+                <li
+                  key={m.nome}
+                  className="flex items-center justify-between py-2 text-body"
+                >
+                  <span className="text-foreground">{m.nome}</span>
+                  <span className="font-medium tabular">{m.total}</span>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+        <Card className="xl:col-span-5">
+          <CardHeader>
+            <div>
+              <CardTitle>Régua de escalonamento</CardTitle>
+              <CardDescription>
+                Gatilho máximo por consumo do prazo (demandas ordinárias)
+              </CardDescription>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <ol className="relative space-y-0">
+              {NIVEIS.map((n, i) => (
+                <li key={n.id} className="relative flex gap-3 pb-3 last:pb-0">
+                  {i < NIVEIS.length - 1 && (
+                    <span
+                      className="absolute top-6 bottom-0 left-[13px] w-px bg-border"
+                      aria-hidden
+                    />
+                  )}
+                  <span className="z-10 grid size-7 shrink-0 place-items-center rounded-full border bg-card text-[11px] font-semibold text-navy-800">
+                    {n.id}
+                  </span>
+                  <div className="flex flex-1 items-start justify-between gap-3 pt-0.5">
+                    <div>
+                      <p className="text-body font-medium text-foreground">
+                        {n.titulo}
+                      </p>
+                      <p className="text-caption text-muted-foreground">
+                        {n.papel}
+                      </p>
+                    </div>
+                    <Badge variant="neutral" className="tabular">
+                      {n.gatilho}%
+                    </Badge>
                   </div>
                 </li>
               ))}
-              <li className="flex min-w-0 items-center gap-1">
-                <ArrowRight className="hidden size-4 shrink-0 text-eq-navy-800 xl:block" />
-                <div className="flex h-full flex-1 flex-col items-center justify-center rounded-lg bg-eq-green-100 p-3 text-center">
-                  <CheckCircle2 className="mb-1 size-6 text-success" />
-                  <span className="font-bold">Encerramento</span>
-                  <span className="text-[11px] text-muted-foreground">Evidência e retorno ao cliente</span>
-                </div>
-              </li>
             </ol>
-            <p className="mt-3 text-xs text-muted-foreground">
-              Resolvida em qualquer nível, a demanda deixa de subir e segue para validação, evidência e encerramento. O
-              responsável original acompanha até a conclusão.
-            </p>
-          </Card>
-        </main>
+          </CardContent>
+          <CardFooter>
+            Resolvida em qualquer nível, segue para validação, evidência e
+            encerramento.
+          </CardFooter>
+        </Card>
+      </section>
 
-        {/* Coluna direita */}
-        <aside className="hidden w-80 shrink-0 space-y-5 2xl:block">
-          <Card>
-            <h3 className="mb-3 flex items-center gap-2 font-semibold text-eq-navy-900">
-              <Bell className="size-5 text-eq-blue-600" /> Minhas Pendências
-            </h3>
-            <ul className="space-y-2 text-sm">
-              {pendencias.map((d) => (
-                <li key={d.protocolo} className="flex items-center justify-between gap-2 rounded-lg bg-muted px-3 py-2">
-                  <span className="flex items-center gap-2">
-                    <span
-                      className={cn(
-                        "size-2.5 rounded-full",
-                        d.consumo >= 80 ? "bg-destructive" : d.consumo >= 50 ? "bg-warning" : "bg-success",
-                      )}
-                    />
-                    <span className="font-semibold">{d.protocolo}</span>
+      <Card>
+        <CardHeader>
+          <div>
+            <CardTitle>Metas do modelo MRE</CardTitle>
+            <CardDescription>
+              Realizado no período × meta proposta (sujeita a calibração)
+            </CardDescription>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <ul className="grid gap-x-10 lg:grid-cols-2 [&>li]:border-b">
+            {METAS.map((m) => {
+              const ok =
+                m.sentido === "min"
+                  ? m.realizado >= m.meta
+                  : m.realizado <= m.meta;
+              return (
+                <li
+                  key={m.indicador}
+                  className="grid grid-cols-[1fr_8rem_4rem_6rem] items-center gap-4 py-2.5 text-body"
+                >
+                  <span className="text-foreground">{m.indicador}</span>
+                  <Progress
+                    value={
+                      m.sentido === "min"
+                        ? m.realizado
+                        : (m.realizado / 10) * 100
+                    }
+                    marker={m.sentido === "min" ? m.meta : 50}
+                    tone={ok ? "success" : "warning"}
+                  />
+                  <span className="text-right font-medium tabular">
+                    {fmt(m.realizado)}%
                   </span>
-                  <span className="text-xs text-muted-foreground">Prazo: {d.prazo.slice(0, 5)}</span>
-                  <span className="text-xs font-bold tabular-nums">{d.consumo}%</span>
+                  <Badge
+                    variant={ok ? "success" : "warning"}
+                    className="justify-self-end"
+                  >
+                    {ok ? <CheckCircle2 /> : <Clock3 />}
+                    {m.sentido === "min" ? "≥" : "≤"} {m.meta}%
+                  </Badge>
                 </li>
-              ))}
-            </ul>
-          </Card>
-
-          <Card>
-            <h3 className="mb-3 font-semibold text-eq-navy-900">Demandas em aberto por município</h3>
-            <ul className="space-y-1.5 text-sm">
-              {MUNICIPIOS_ABERTOS.map((m) => (
-                <li key={m.nome} className="flex justify-between border-b border-dashed pb-1.5 last:border-0">
-                  <span>{m.nome}</span>
-                  <span className="font-semibold tabular-nums">{m.total}</span>
-                </li>
-              ))}
-            </ul>
-          </Card>
-
-          <Card>
-            <h3 className="mb-3 flex items-center gap-2 font-semibold text-eq-navy-900">
-              <Settings className="size-5 text-eq-blue-600" /> Principais Funcionalidades
-            </h3>
-            <ul className="divide-y">
-              {FUNCIONALIDADES.map((f, i) => {
-                const Icone = ICONES_FUNC[i];
-                return (
-                  <li key={f.titulo} className="flex gap-3 py-2.5">
-                    <Icone className="mt-0.5 size-6 shrink-0 text-eq-navy-800" />
-                    <span>
-                      <span className="block text-sm font-semibold">{f.titulo}</span>
-                      <span className="block text-xs text-muted-foreground">{f.texto}</span>
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          </Card>
-        </aside>
-      </div>
-
-      {/* Resultados esperados */}
-      <footer className="mx-auto max-w-[1600px] space-y-4 px-4 pb-6 lg:px-6">
-        <div className="flex flex-col overflow-hidden rounded-xl border bg-card shadow-sm lg:flex-row">
-          <div className="flex items-center gap-3 bg-eq-navy-900 px-6 py-4 text-white">
-            <Target className="size-9 text-eq-green-500" />
-            <span className="text-xl font-bold leading-tight">
-              Resultados
-              <br />
-              esperados
-            </span>
-          </div>
-          <ul className="grid flex-1 grid-cols-2 gap-y-3 px-4 py-4 sm:grid-cols-3 lg:grid-cols-5">
-            {METAS.map((m) => (
-              <li key={m.rotulo} className="flex items-center gap-2 px-2">
-                <CheckCircle2 className="size-6 shrink-0 text-success" />
-                <span>
-                  <span className="block text-xl font-bold text-eq-navy-900">{m.valor}</span>
-                  <span className="block text-xs text-muted-foreground">{m.rotulo}</span>
-                </span>
-              </li>
-            ))}
+              );
+            })}
           </ul>
-          <div className="flex items-center gap-3 bg-eq-blue-100 px-6 py-4">
-            <CalendarDays className="size-8 text-eq-navy-900" />
-            <span className="font-bold leading-tight text-eq-navy-900">
-              Implantação
-              <br />
-              até 31/12/2026
-            </span>
-          </div>
-        </div>
-        <Alert className="border-eq-blue-100 bg-white">
-          <Info />
-          <AlertTitle>Protótipo conceitual</AlertTitle>
-          <AlertDescription>
-            Dados ilustrativos, não conectados à operação. 93,1% representa a resolutividade acumulada até o Executivo
-            (N3); 100% de cumprimento de prazos é meta.
-          </AlertDescription>
-        </Alert>
-      </footer>
-    </div>
+        </CardContent>
+      </Card>
+
+      <p className="pb-2 text-caption text-subtle-foreground">
+        Protótipo conceitual · dados ilustrativos, não conectados à operação.
+        93,1% é a resolutividade acumulada até o Executivo (N3).
+      </p>
+    </AppShell>
   );
 }

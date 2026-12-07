@@ -14,10 +14,36 @@ npm run build # build de produção
 
 ## Telas
 
-- `/` – Painel Gerencial
-- `/nova-demanda` – Cadastro de demandas com **mapa de calor** por município do Pará (Leaflet + leaflet.heat, base CARTO/OpenStreetMap). O índice de risco segue o modelo do Radar Equatorial: pontos = peso da fonte × severidade; índice = 50% volume + 50% intensidade por 10 mil habitantes; níveis Crítico / Atenção / Baixo Risco / Sem Evidências. Os cadastros ficam no `localStorage` até existir um backend.
+- `/` – Painel gerencial (indicadores, resolução por nível, situação, fila, origem, régua de escalonamento e metas)
+- `/nova-demanda` – Cadastro de demandas + **mapa de calor** por município do Pará. O cadastro não grava no Snowflake (fica no navegador até existir backend).
+- `/anexo-iv` – Dashboard de **Anexo IV** (serviços fechados, no prazo × fora do prazo, por mês, serviço, município e regional)
 
-Dados do mapa: `src/data/municipios-pa.json` (144 municípios, regional, lat/long e população IBGE 2022) e `src/data/sinais-radar.json` (sinais elegíveis agregados do coletor de notícias do Radar).
+## Design system
+
+- Tokens em `src/app/globals.css`: azul-marinho Equatorial como cor primária e de dados, verde da marca só como acento; cores de status reservadas (sucesso, atenção, crítico, info) sempre com ícone + rótulo; neutros slate.
+- Tipografia Inter (escala `caption` 12, `body` 14, `title` 16, `heading` 22, `metric` 28), espaçamento em múltiplos de 4px, raio 8px.
+- Componentes em `src/components/ui` no padrão shadcn/ui: Alert, Badge, Button, Card, Input/Select/Textarea/Label, Table, Progress.
+- Shell do sistema em `src/components/shell.tsx`: menu lateral por grupos, barra superior com trilha, busca e alertas.
+
+## Dados do Snowflake (mapa de calor e Anexo IV)
+
+O app não conecta direto ao Snowflake (o acesso é por SSO corporativo). Um script roda no computador com acesso e gera JSONs só com contagens agregadas:
+
+```bash
+pip install snowflake-connector-python
+set SNOWFLAKE_ACCOUNT=<conta>
+set SNOWFLAKE_USER=<e-mail corporativo>
+python scripts/exportar_snowflake.py --mostrar-colunas   # confere as colunas
+python scripts/exportar_snowflake.py --dias 180
+git add src/data && git commit -m "Atualiza dados Snowflake" && git push
+```
+
+- `src/data/sinais-snowflake.json` – reclamações fechadas (`RECLAMACAO_FECHADA`, mesmos filtros do Radar) e Anexo IV por município → mapa de calor.
+- `src/data/anexo-iv.json` – `ANEXOIV_FECHADAS_BASE` por mês × município × serviço → dashboard de Anexo IV. Até a primeira exportação ele contém **dados de exemplo**.
+
+Pesos no índice do mapa: Reclamação 1 × 50, Grandes Clientes 5 × 70 (iguais ao Radar), Anexo IV 2 × 60 e fora do prazo 2 × 100 (proposta).
+
+Dados fixos: `src/data/municipios-pa.json` (144 municípios, IBGE 2022) e `src/data/sinais-radar.json` (notícias do coletor do Radar).
 
 ## Estrutura
 
