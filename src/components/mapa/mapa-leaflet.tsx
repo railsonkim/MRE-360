@@ -5,9 +5,13 @@ import { CircleMarker, MapContainer, TileLayer, Tooltip, useMap } from "react-le
 import type { Layer } from "leaflet";
 import { HeatLayer } from "leaflet.heat";
 import "leaflet/dist/leaflet.css";
-import { COR_NIVEL, type Municipio, type RiscoMunicipio } from "@/lib/radar";
+import { COR_NIVEL, MUNICIPIOS, type Municipio, type RiscoMunicipio } from "@/lib/radar";
 
-const CENTRO_PA: [number, number] = [-4.2, -52.3];
+// Enquadra a Regional Sul
+const LIMITES: [[number, number], [number, number]] = [
+  [Math.min(...MUNICIPIOS.map((m) => m.lat)) - 0.3, Math.min(...MUNICIPIOS.map((m) => m.lng)) - 0.3],
+  [Math.max(...MUNICIPIOS.map((m) => m.lat)) + 0.3, Math.max(...MUNICIPIOS.map((m) => m.lng)) + 0.3],
+];
 
 function CamadaCalor({ riscos }: { riscos: RiscoMunicipio[] }) {
   const map = useMap();
@@ -48,7 +52,7 @@ export default function MapaCalor({
   onSelecionar?: (m: Municipio) => void;
 }) {
   return (
-    <MapContainer center={CENTRO_PA} zoom={5} scrollWheelZoom className="h-full w-full rounded-lg" attributionControl>
+    <MapContainer bounds={LIMITES} scrollWheelZoom className="h-full w-full" attributionControl>
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
         url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"

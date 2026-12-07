@@ -9,6 +9,8 @@ Exporta do Snowflake os sinais do mapa de calor do MRE 360, agregados por munic�
       colunas de data, município e prazo são detectadas no INFORMATION_SCHEMA
       (ou informadas por --anexo-data / --anexo-municipio / --anexo-prazo).
 
+Somente a Regional Sul (padrão; ver --regional). Os municípios vêm de src/data/municipios-pa.json.
+
 Saídas (só contagens agregadas, nenhum dado de cliente):
   - src/data/sinais-snowflake.json  -> mapa de calor (por município)
   - src/data/anexo-iv.json          -> dashboard de Anexo IV (mês × município × serviço)
@@ -107,6 +109,7 @@ def escolher(disponiveis: list[str], preferida: str | None, candidatas: list[str
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dias", type=int, default=180, help="janela de histórico (padrão 180)")
+    ap.add_argument("--regional", default="SUL", help="regional exportada (padrão SUL: o MRE 360 trabalha só com a Regional Sul)")
     ap.add_argument("--mostrar-colunas", action="store_true")
     ap.add_argument("--anexo-data")
     ap.add_argument("--anexo-municipio")
@@ -124,13 +127,14 @@ def main() -> None:
             print(f"{T_ANEXO}:\n  " + ", ".join(col_anx))
             return
 
-        validos = {m["chave"] for m in json.loads(MUNICIPIOS.read_text(encoding="utf-8"))}
+        # Só os municípios da regional (lista do Radar, municipios_pa.csv). Os demais ficam de fora do arquivo.
+        validos = {m["chave"] for m in json.loads(MUNICIPIOS.read_text(encoding="utf-8")) if m["regional"] == a.regional.upper()}
         dados: dict[str, dict[str, int]] = {}
 
         def soma(mun, campo, n):
             k = chave(mun)
             if k not in validos:
-                k = "NAO IDENTIFICADO"
+                return
             dados.setdefault(k, {"reclamacoes": 0, "grandesClientes": 0, "anexoIV": 0, "anexoIVForaPrazo": 0})[campo] += int(n)
 
         # 1) Reclamações fechadas
@@ -192,7 +196,9 @@ def main() -> None:
         linhas_anexo = []
         for mes, mun, serv, n, nfp in cur.fetchall():
             k = chave(mun)
-            linhas_anexo.append({"mes": mes, "municipio": k if k in validos else "NAO IDENTIFICADO",
+            if k not in validos:
+                continue
+            linhas_anexo.append({"mes": mes, "municipio": k,
                                  "servico": str(serv).strip().title() if serv else "Não informado",
                                  "total": int(n), "foraPrazo": int(nfp or 0)})
     finally:
@@ -201,6 +207,7 @@ def main() -> None:
 
     saida = {
         "geradoEm": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "regional": a.regional.upper(),
         "dias": a.dias,
         "municipios": dict(sorted(dados.items())),
     }

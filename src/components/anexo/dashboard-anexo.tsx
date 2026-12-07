@@ -10,11 +10,13 @@ import { Select } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { CabecalhoPagina } from "@/components/shell";
-import { MUNICIPIO_POR_CHAVE } from "@/lib/radar";
+import { MUNICIPIO_POR_CHAVE, REGIONAL_NOME } from "@/lib/radar";
 import { cn } from "@/lib/utils";
 
 type Linha = { mes: string; municipio: string; servico: string; total: number; foraPrazo: number };
-const DADOS = anexoJson as { geradoEm: string | null; exemplo: boolean; dias: number; linhas: Linha[] };
+const BRUTO = anexoJson as { geradoEm: string | null; exemplo: boolean; dias: number; linhas: Linha[] };
+// Somente Regional Sul (MUNICIPIO_POR_CHAVE contém apenas os municípios da regional)
+const DADOS = { ...BRUTO, linhas: BRUTO.linhas.filter((l) => MUNICIPIO_POR_CHAVE.has(l.municipio)) };
 
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const rotuloMes = (m: string) => `${MESES[Number(m.slice(5, 7)) - 1]}/${m.slice(2, 4)}`;
@@ -60,20 +62,13 @@ function Indicador({ rotulo, valor, detalhe, Icone, chip }: { rotulo: string; va
 }
 
 export function DashboardAnexoIV() {
-  const regionais = useMemo(
-    () => [...new Set(DADOS.linhas.map((l) => MUNICIPIO_POR_CHAVE.get(l.municipio)?.regional ?? "N/I"))].sort(),
-    [],
-  );
   const servicos = useMemo(() => [...new Set(DADOS.linhas.map((l) => l.servico))].sort(), []);
-  const [regional, setRegional] = useState("");
   const [servico, setServico] = useState("");
 
   const linhas = useMemo(
     () =>
-      DADOS.linhas.filter(
-        (l) => (!regional || MUNICIPIO_POR_CHAVE.get(l.municipio)?.regional === regional) && (!servico || l.servico === servico),
-      ),
-    [regional, servico],
+      DADOS.linhas.filter((l) => !servico || l.servico === servico),
+    [servico],
   );
 
   const total = linhas.reduce((a, l) => a + l.total, 0);
@@ -81,7 +76,7 @@ export function DashboardAnexoIV() {
   const porMes = agrupar(linhas, (l) => l.mes).sort((a, b) => a.chave.localeCompare(b.chave));
   const porServico = agrupar(linhas, (l) => l.servico).sort((a, b) => b.pct - a.pct);
   const porMunicipio = agrupar(linhas, (l) => l.municipio).sort((a, b) => b.fora - a.fora);
-  const porRegional = agrupar(linhas, (l) => MUNICIPIO_POR_CHAVE.get(l.municipio)?.regional ?? "N/I").sort((a, b) => b.pct - a.pct);
+
   const acimaLimite = porMunicipio.filter((m) => m.pct > LIMITE_CRITICO).length;
   const maxMes = Math.max(1, ...porMes.map((m) => m.total));
   const ultimo = porMes.at(-1);
@@ -92,17 +87,10 @@ export function DashboardAnexoIV() {
     <>
       <CabecalhoPagina
         titulo="Anexo IV"
-        descricao={`Serviços comerciais fechados e cumprimento de prazo regulatório · últimos ${DADOS.dias} dias`}
+        descricao={`Regional ${REGIONAL_NOME} · serviços comerciais fechados e cumprimento de prazo regulatório nos últimos ${DADOS.dias} dias`}
         acoes={
           <>
-            <Select aria-label="Regional" value={regional} onChange={(e) => setRegional(e.target.value)} className="w-44">
-              <option value="">Todas as regionais</option>
-              {regionais.map((r) => (
-                <option key={r} value={r}>
-                  {titulo(r)}
-                </option>
-              ))}
-            </Select>
+            <Badge variant="info" className="h-9 rounded-md px-3 text-body">Regional {REGIONAL_NOME}</Badge>
             <Select aria-label="Serviço" value={servico} onChange={(e) => setServico(e.target.value)} className="w-60">
               <option value="">Todos os serviços</option>
               {servicos.map((s) => (
@@ -252,24 +240,24 @@ export function DashboardAnexoIV() {
         <Card className="xl:col-span-4">
           <CardHeader className="border-b pb-4">
             <div>
-              <CardTitle>Por regional</CardTitle>
-              <CardDescription>Volume e percentual fora do prazo</CardDescription>
+              <CardTitle>Resumo mensal</CardTitle>
+              <CardDescription>Fechados e percentual fora do prazo por mês</CardDescription>
             </div>
           </CardHeader>
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead>Regional</TableHead>
+                <TableHead>Mês</TableHead>
                 <TableHead className="text-right">Fechados</TableHead>
                 <TableHead className="text-right">% fora</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {porRegional.map((r) => {
+              {[...porMes].reverse().map((r) => {
                 const f = faixa(r.pct);
                 return (
                   <TableRow key={r.chave}>
-                    <TableCell className="font-medium">{titulo(r.chave)}</TableCell>
+                    <TableCell className="font-medium">{rotuloMes(r.chave)}</TableCell>
                     <TableCell className="text-right tabular">{fmt(r.total)}</TableCell>
                     <TableCell className="text-right">
                       <span className={cn("inline-flex items-center gap-1 font-medium tabular", f.tone === "destructive" ? "text-destructive" : f.tone === "warning" ? "text-warning" : "text-success")}>

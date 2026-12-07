@@ -10,6 +10,7 @@ import {
   ChevronRight,
   CircleHelp,
   FileText,
+  Flame,
   LayoutDashboard,
   ListChecks,
   PlusCircle,
@@ -36,6 +37,7 @@ const GRUPOS: { titulo: string; itens: Item[] }[] = [
   {
     titulo: "Gestão",
     itens: [
+      { rotulo: "Mapa de calor", icone: Flame, href: "/mapa-de-calor" },
       { rotulo: "Anexo IV", icone: ClipboardCheck, href: "/anexo-iv" },
       { rotulo: "Indicadores", icone: BarChart3, href: "#indicadores" },
       { rotulo: "Relatórios", icone: FileText, href: "#relatorios" },
