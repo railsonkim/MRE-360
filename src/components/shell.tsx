@@ -8,6 +8,7 @@ import {
   BarChart3,
   Bell,
   ClipboardCheck,
+  Layers,
   ChevronRight,
   CircleHelp,
   FileText,
@@ -41,7 +42,8 @@ const GRUPOS: { titulo: string; itens: Item[] }[] = [
     titulo: "Gestão",
     itens: [
       { rotulo: "Mapa de calor", icone: Flame, href: "/mapa-de-calor" },
-      { rotulo: "Anexo IV", icone: ClipboardCheck, href: "/anexo-iv" },
+      { rotulo: "Anexo IV · Compensação", icone: ClipboardCheck, href: "/anexo-iv/compensacao" },
+      { rotulo: "Anexo IV · Backlog", icone: Layers, href: "/anexo-iv/backlog" },
       { rotulo: "Indicadores", icone: BarChart3, href: "#indicadores" },
       { rotulo: "Relatórios", icone: FileText, href: "#relatorios" },
       { rotulo: "Cadastros e parâmetros", icone: Settings, href: "#cadastros" },
