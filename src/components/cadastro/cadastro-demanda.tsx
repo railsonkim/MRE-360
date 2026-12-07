@@ -10,10 +10,8 @@ import {
   Database,
   MapPin,
   MinusCircle,
-  Paperclip,
   Siren,
   Trash2,
-  Upload,
 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -37,7 +35,8 @@ import {
   type Nivel,
   type Origem,
 } from "@/lib/radar";
-import { adicionarDemanda, proximoProtocolo, removerDemanda, useDemandas, type DemandaCadastrada } from "@/lib/store-demandas";
+import { adicionarDemanda, proximoProtocolo, removerDemanda, useDemandas, type DemandaCadastrada, type Evidencia } from "@/lib/store-demandas";
+import { CampoEvidencias, ICONE_EVIDENCIA } from "./evidencias";
 import { cn } from "@/lib/utils";
 
 const MapaCalor = dynamic(() => import("./mapa-calor"), {
@@ -83,7 +82,7 @@ type Form = {
   prazo: string;
   responsavel: string;
   areaExecutora: string;
-  anexos: string[];
+  evidencias: Evidencia[];
 };
 
 const formInicial = (): Form => ({
@@ -99,7 +98,7 @@ const formInicial = (): Form => ({
   prazo: emDias(10),
   responsavel: "",
   areaExecutora: AREAS[0],
-  anexos: [],
+  evidencias: [],
 });
 
 type Erros = Partial<Record<keyof Form, string>>;
@@ -380,22 +379,8 @@ export function CadastroDemanda() {
               </Campo>
             </Secao>
 
-            <Secao titulo="Evidências" descricao="Ofícios, fotos, protocolos e respostas.">
-              <label className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed border-input px-4 py-6 text-center hover:bg-muted/60 sm:col-span-2">
-                <Upload className="size-5 text-muted-foreground" />
-                <span className="text-body font-medium text-foreground">Selecionar arquivos</span>
-                <span className="text-caption text-muted-foreground">PDF, imagens ou documentos</span>
-                <input type="file" multiple className="sr-only" onChange={(e) => set("anexos", Array.from(e.target.files ?? []).map((f) => f.name))} />
-              </label>
-              {form.anexos.length > 0 && (
-                <ul className="flex flex-wrap gap-2 sm:col-span-2">
-                  {form.anexos.map((a) => (
-                    <Badge key={a} variant="outline">
-                      <Paperclip /> {a}
-                    </Badge>
-                  ))}
-                </ul>
-              )}
+            <Secao titulo="Evidências" descricao="Fotos do local, e-mails recebidos ou enviados, ofícios e protocolos.">
+              <CampoEvidencias valor={form.evidencias} onChange={(v) => set("evidencias", v)} />
             </Secao>
 
             <div className="flex items-center justify-end gap-2 rounded-b-lg border-t bg-muted/50 px-5 py-3">
@@ -556,6 +541,7 @@ export function CadastroDemanda() {
                 <TableHead>Criticidade</TableHead>
                 <TableHead>Vencimento</TableHead>
                 <TableHead>Responsável</TableHead>
+                <TableHead>Evidências</TableHead>
                 <TableHead className="w-10" />
               </TableRow>
             </TableHeader>
@@ -579,6 +565,30 @@ export function CadastroDemanda() {
                   </TableCell>
                   <TableCell className="text-muted-foreground tabular">{br(d.prazo)}</TableCell>
                   <TableCell>{d.responsavel}</TableCell>
+                  <TableCell>
+                    {d.evidencias.length === 0 ? (
+                      <span className="text-caption text-subtle-foreground">Nenhuma</span>
+                    ) : (
+                      <span className="flex items-center gap-2">
+                        {d.evidencias
+                          .filter((e) => e.miniatura)
+                          .slice(0, 3)
+                          .map((e) => (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img key={e.id} src={e.miniatura} alt={e.nome} className="size-7 rounded object-cover ring-1 ring-border" />
+                          ))}
+                        {(["Foto", "E-mail", "Documento"] as const).map((t) => {
+                          const n = d.evidencias.filter((e) => e.tipo === t).length;
+                          const I = ICONE_EVIDENCIA[t];
+                          return n > 0 ? (
+                            <span key={t} className="inline-flex items-center gap-0.5 text-caption text-muted-foreground tabular" title={`${n} ${t}`}>
+                              <I className="size-3.5" /> {n}
+                            </span>
+                          ) : null;
+                        })}
+                      </span>
+                    )}
+                  </TableCell>
                   <TableCell>
                     <Button variant="ghost" size="icon-sm" onClick={() => removerDemanda(d.protocolo)} aria-label={`Remover ${d.protocolo}`}>
                       <Trash2 />

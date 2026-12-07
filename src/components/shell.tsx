@@ -63,14 +63,15 @@ function MarcaMRE() {
 function MenuLateral() {
   const pathname = usePathname();
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col bg-navy-950 lg:flex">
-      <div className="flex h-14 items-center border-b border-white/10 px-3">
+    <aside className="hidden w-60 shrink-0 bg-navy-950 lg:block">
+      <div className="sticky top-0 flex h-screen flex-col">
+      <div className="flex h-14 shrink-0 items-center border-b border-white/10 px-3">
         <MarcaMRE />
       </div>
-      <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-5">
+      <nav className="rolagem-discreta flex-1 space-y-5 overflow-y-auto py-4 pr-1.5 pl-3 [@media(max-height:640px)]:space-y-3 [@media(max-height:640px)]:py-2">
         {GRUPOS.map((g) => (
           <div key={g.titulo}>
-            <p className="mb-1.5 px-2 text-[11px] font-medium tracking-wide text-white/45 uppercase">{g.titulo}</p>
+            <p className="mb-1 px-2 text-[11px] font-medium tracking-wide text-white/45 uppercase">{g.titulo}</p>
             <ul className="space-y-0.5">
               {g.itens.map(({ rotulo, icone: Icone, href, contador }) => {
                 const ativo = pathname === href;
@@ -80,7 +81,7 @@ function MenuLateral() {
                       href={href}
                       aria-current={ativo ? "page" : undefined}
                       className={cn(
-                        "relative flex h-9 items-center gap-2.5 rounded-md px-2 text-body text-white/75 transition-colors hover:bg-white/8 hover:text-white",
+                        "relative flex h-9 items-center gap-2.5 rounded-md px-2 [@media(max-height:640px)]:h-8 text-body text-white/75 transition-colors hover:bg-white/8 hover:text-white",
                         ativo && "bg-white/10 font-medium text-white",
                       )}
                     >
@@ -108,6 +109,7 @@ function MenuLateral() {
             <span className="block text-[11px] text-white/55">Gerente · Regional Sul</span>
           </span>
         </div>
+      </div>
       </div>
     </aside>
   );
@@ -164,9 +166,9 @@ function BarraSuperior({ trilha }: { trilha: string[] }) {
 
 export function AppShell({ trilha, children }: { trilha: string[]; children: React.ReactNode }) {
   return (
-    <div className="min-h-screen">
+    <div className="flex min-h-screen">
       <MenuLateral />
-      <div className="lg:pl-60">
+      <div className="min-w-0 flex-1">
         <BarraSuperior trilha={trilha} />
         <main className="mx-auto max-w-[1440px] space-y-6 px-4 py-6 lg:px-6">{children}</main>
       </div>

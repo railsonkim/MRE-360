@@ -4,6 +4,19 @@
 import { useSyncExternalStore } from "react";
 import type { Criticidade, Origem } from "@/lib/radar";
 
+export type TipoEvidencia = "Foto" | "E-mail" | "Documento";
+
+export type Evidencia = {
+  id: string;
+  tipo: TipoEvidencia;
+  nome: string;
+  tamanho: number;
+  /** miniatura JPEG reduzida (fotos) */
+  miniatura?: string;
+  /** cabeçalhos lidos de arquivos .eml */
+  email?: { de?: string; assunto?: string; data?: string };
+};
+
 export type DemandaCadastrada = {
   protocolo: string;
   criadoEm: string;
@@ -21,7 +34,7 @@ export type DemandaCadastrada = {
   prazo: string;
   responsavel: string;
   areaExecutora: string;
-  anexos: string[];
+  evidencias: Evidencia[];
 };
 
 const CHAVE = "mre360:demandas";
@@ -32,7 +45,12 @@ const ouvintes = new Set<() => void>();
 function ler(): DemandaCadastrada[] {
   if (cache) return cache;
   try {
-    cache = JSON.parse(localStorage.getItem(CHAVE) ?? "[]") as DemandaCadastrada[];
+    const bruto = JSON.parse(localStorage.getItem(CHAVE) ?? "[]") as (DemandaCadastrada & { anexos?: string[] })[];
+    // compatibilidade com a versão anterior (anexos só com nome)
+    cache = bruto.map(({ anexos, ...d }) => ({
+      ...d,
+      evidencias: d.evidencias ?? (anexos ?? []).map((nome, i) => ({ id: `${d.protocolo}-${i}`, tipo: "Documento" as const, nome, tamanho: 0 })),
+    }));
   } catch {
     cache = [];
   }
@@ -41,7 +59,12 @@ function ler(): DemandaCadastrada[] {
 
 function gravar(lista: DemandaCadastrada[]) {
   cache = lista;
-  localStorage.setItem(CHAVE, JSON.stringify(lista));
+  try {
+    localStorage.setItem(CHAVE, JSON.stringify(lista));
+  } catch {
+    // limite do navegador: guarda sem as miniaturas
+    localStorage.setItem(CHAVE, JSON.stringify(lista.map((d) => ({ ...d, evidencias: d.evidencias.map((e) => ({ ...e, miniatura: undefined })) }))));
+  }
   ouvintes.forEach((o) => o());
 }
 

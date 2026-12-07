@@ -151,3 +151,36 @@
 .leaflet-container {
   font-family: var(--font-sans);
 }
+
+/* Rolagem discreta (menu lateral e áreas internas) */
+.rolagem-discreta {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  scrollbar-gutter: stable;
+}
+.rolagem-discreta:hover,
+.rolagem-discreta:focus-within {
+  scrollbar-color: rgb(255 255 255 / 0.22) transparent;
+}
+.rolagem-discreta::-webkit-scrollbar {
+  width: 6px;
+}
+.rolagem-discreta::-webkit-scrollbar-track {
+  background: transparent;
+}
+.rolagem-discreta::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 9999px;
+}
+.rolagem-discreta:hover::-webkit-scrollbar-thumb {
+  background: rgb(255 255 255 / 0.22);
+}
+.rolagem-discreta::-webkit-scrollbar-button {
+  display: none;
+}
+
+/* Rolagem da página no padrão do sistema */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: #c3cbd6 transparent;
+}
