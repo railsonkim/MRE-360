@@ -1,18 +1,8 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useId, useMemo, useState } from "react";
-import {
-  AlertOctagon,
-  AlertTriangle,
-  CheckCircle2,
-  Database,
-  MapPin,
-  MinusCircle,
-  Siren,
-  Trash2,
-} from "lucide-react";
+import { useId, useState } from "react";
+import { AlertOctagon, CheckCircle2, Siren, Trash2 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -20,29 +10,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input, Label, Select, Textarea } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { CabecalhoPagina } from "@/components/shell";
-import {
-  calcularRisco,
-  COR_NIVEL,
-  CRITICIDADES,
-  DEMANDAS_ABERTAS_EXEMPLO,
-  FONTES,
-  MUNICIPIO_POR_CHAVE,
-  MUNICIPIOS,
-  ORIGENS_CADASTRO,
-  SNOWFLAKE,
-  type Criticidade,
-  type Fonte,
-  type Nivel,
-  type Origem,
-} from "@/lib/radar";
+import { CRITICIDADES, MUNICIPIO_POR_CHAVE, MUNICIPIOS, ORIGENS_CADASTRO, REGIONAL_NOME, type Criticidade, type Origem } from "@/lib/radar";
+import { NIVEIS } from "@/lib/data";
 import { adicionarDemanda, proximoProtocolo, removerDemanda, useDemandas, type DemandaCadastrada, type Evidencia } from "@/lib/store-demandas";
 import { CampoEvidencias, ICONE_EVIDENCIA } from "./evidencias";
 import { cn } from "@/lib/utils";
 
-const MapaCalor = dynamic(() => import("./mapa-calor"), {
-  ssr: false,
-  loading: () => <div className="grid h-full place-items-center text-caption text-muted-foreground">Carregando mapa…</div>,
-});
+const titulo = (t: string) => t.charAt(0) + t.slice(1).toLowerCase();
 
 const CATEGORIAS = [
   "Qualidade do fornecimento",
@@ -58,12 +32,6 @@ const CATEGORIAS = [
 ];
 const AREAS = ["Operação e Manutenção", "Comercial", "Obras / Expansão", "Atendimento", "Jurídico", "Comunicação"];
 
-const NIVEL_UI: Record<Nivel, { Icone: typeof AlertOctagon; variant: "destructive" | "warning" | "success" | "neutral" }> = {
-  Crítico: { Icone: AlertOctagon, variant: "destructive" },
-  Atenção: { Icone: AlertTriangle, variant: "warning" },
-  "Baixo Risco": { Icone: CheckCircle2, variant: "success" },
-  "Sem Evidências": { Icone: MinusCircle, variant: "neutral" },
-};
 
 const hoje = () => new Date().toISOString().slice(0, 10);
 const emDias = (n: number) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
@@ -154,38 +122,25 @@ export function CadastroDemanda() {
   const [form, setForm] = useState<Form>(formInicial);
   const [erros, setErros] = useState<Erros>({});
   const [salvo, setSalvo] = useState<DemandaCadastrada | null>(null);
-  const [fontes, setFontes] = useState<Set<Fonte>>(() => new Set(Object.keys(FONTES) as Fonte[]));
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => {
     setForm((f) => ({ ...f, [k]: v }));
     if (erros[k]) setErros((e) => ({ ...e, [k]: undefined }));
   };
-  const alternarFonte = (f: Fonte) =>
-    setFontes((s) => {
-      const n = new Set(s);
-      if (n.has(f)) n.delete(f);
-      else n.add(f);
-      return n;
-    });
-
-  const riscos = useMemo(() => {
-    const todas = [
-      ...DEMANDAS_ABERTAS_EXEMPLO,
-      ...cadastradas.map((d) => ({ municipio: d.municipio, origem: d.origem, criticidade: d.criticidade })),
-    ];
-    return calcularRisco(todas, fontes);
-  }, [cadastradas, fontes]);
-
   const municipioSel = form.municipio ? MUNICIPIO_POR_CHAVE.get(form.municipio) : undefined;
-  const riscoSel = riscos.find((r) => r.municipio.chave === form.municipio);
-  const contagem = (n: Nivel) => (n === "Sem Evidências" ? MUNICIPIOS.length - riscos.length : riscos.filter((r) => r.nivel === n).length);
-  const temSnowflake = Object.keys(SNOWFLAKE.municipios).length > 0;
+  const proximo = proximoProtocolo();
+  const diasPrazo =
+    form.recebimento && form.prazo ? Math.round((Date.parse(form.prazo) - Date.parse(form.recebimento)) / 86400000) : -1;
+  const dataGatilho = (p: number) => {
+    const t = Date.parse(form.recebimento) + (diasPrazo * p * 86400000) / 100;
+    return br(new Date(t).toISOString().slice(0, 10));
+  };
 
   function salvar(e: React.FormEvent) {
     e.preventDefault();
     const er: Erros = {};
     if (!form.origem) er.origem = "Selecione a origem.";
-    if (!form.municipio) er.municipio = "Selecione o município ou clique no mapa.";
+    if (!form.municipio) er.municipio = "Selecione o município.";
     if (!form.assunto.trim()) er.assunto = "Informe o assunto.";
     if (!form.responsavel.trim()) er.responsavel = "Informe o analista responsável.";
     if (form.prazo < form.recebimento) er.prazo = "O prazo não pode ser anterior ao recebimento.";
@@ -213,7 +168,7 @@ export function CadastroDemanda() {
     <>
       <CabecalhoPagina
         titulo="Nova demanda"
-        descricao="Registro padronizado com geração de protocolo. O mapa de calor mostra o histórico de sinais do município."
+        descricao="Registro padronizado da solicitação, com geração de protocolo e definição do responsável."
       />
 
       {salvo && (
@@ -228,7 +183,7 @@ export function CadastroDemanda() {
 
       <div className="grid items-start gap-4 xl:grid-cols-12">
         {/* Formulário */}
-        <Card className="xl:col-span-7">
+        <Card className="xl:col-span-8">
           <form onSubmit={salvar} noValidate>
             <CardHeader className="border-b pb-4">
               <div>
@@ -264,11 +219,11 @@ export function CadastroDemanda() {
               </Campo>
             </Secao>
 
-            <Secao titulo="Localização" descricao="Município atendido. A regional é preenchida automaticamente.">
+            <Secao titulo="Localização" descricao={`Município atendido. O MRE 360 trabalha com a Regional ${REGIONAL_NOME}.`}>
               <Campo rotulo="Município" obrigatorio erro={erros.municipio}>
                 {(id, inv) => (
                   <Select id={id} aria-invalid={inv} value={form.municipio} onChange={(e) => set("municipio", e.target.value)}>
-                    <option value="">Selecione ou clique no mapa</option>
+                    <option value="">Selecione</option>
                     {MUNICIPIOS.map((m) => (
                       <option key={m.chave} value={m.chave}>
                         {m.nome}
@@ -278,7 +233,7 @@ export function CadastroDemanda() {
                 )}
               </Campo>
               <Campo rotulo="Regional">
-                {(id) => <Input id={id} readOnly value={municipioSel ? municipioSel.regional.charAt(0) + municipioSel.regional.slice(1).toLowerCase() : ""} placeholder="—" />}
+                {(id) => <Input id={id} readOnly value={REGIONAL_NOME} />}
               </Campo>
             </Secao>
 
@@ -392,130 +347,62 @@ export function CadastroDemanda() {
           </form>
         </Card>
 
-        {/* Mapa de calor */}
-        <Card className="xl:sticky xl:top-20 xl:col-span-5">
-          <CardHeader className="border-b pb-4">
-            <div>
-              <CardTitle>Mapa de calor · Pará</CardTitle>
-              <CardDescription>Índice de risco por município (modelo do Radar Equatorial)</CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4 pt-4">
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Fontes do mapa">
-              {(Object.keys(FONTES) as Fonte[]).map((f) => (
-                <button
-                  key={f}
-                  type="button"
-                  aria-pressed={fontes.has(f)}
-                  title={FONTES[f].detalhe}
-                  onClick={() => alternarFonte(f)}
-                  className={cn(
-                    "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-caption transition-colors",
-                    fontes.has(f) ? "border-navy-700 bg-navy-50 font-medium text-navy-900" : "border-input text-muted-foreground hover:bg-muted",
-                  )}
-                >
-                  {f !== "mre" && f !== "web" && <Database className="size-3" />}
-                  {FONTES[f].rotulo}
-                </button>
-              ))}
-            </div>
-
-            {!temSnowflake && (
-              <Alert variant="info">
-                <Database />
-                <AlertTitle>Snowflake ainda sem exportação</AlertTitle>
-                <AlertDescription>
-                  Reclamações fechadas e Anexo IV entram no mapa quando o script scripts/exportar_snowflake.py é executado. Hoje o mapa usa
-                  as demandas MRE e as notícias.
-                </AlertDescription>
-              </Alert>
-            )}
-
-            <dl className="grid grid-cols-4 divide-x rounded-md border">
-              {(Object.keys(NIVEL_UI) as Nivel[]).map((n) => {
-                const { Icone } = NIVEL_UI[n];
-                return (
-                  <div key={n} className="px-3 py-2">
-                    <dt className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                      <Icone className="size-3" style={{ color: COR_NIVEL[n] }} /> {n}
-                    </dt>
-                    <dd className="text-title font-semibold tabular">{contagem(n)}</dd>
-                  </div>
-                );
-              })}
-            </dl>
-
-            {municipioSel && (
-              <div className="rounded-md border bg-muted/40 p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="flex items-center gap-1.5 text-body font-medium">
-                    <MapPin className="size-4 text-navy-700" /> {municipioSel.nome}
-                  </p>
-                  {(() => {
-                    const n: Nivel = riscoSel?.nivel ?? "Sem Evidências";
-                    const { Icone, variant } = NIVEL_UI[n];
-                    return (
-                      <Badge variant={variant}>
-                        <Icone /> {n}
-                        {riscoSel ? ` · ${riscoSel.indice}` : ""}
-                      </Badge>
-                    );
-                  })()}
-                </div>
-                <dl className="mt-2 grid grid-cols-5 gap-2 text-center">
-                  {(Object.keys(FONTES) as Fonte[]).map((f) => (
-                    <div key={f}>
-                      <dd className="text-body font-semibold tabular">{riscoSel?.porFonte[f] ?? 0}</dd>
-                      <dt className="text-[10px] leading-tight text-muted-foreground">{FONTES[f].rotulo}</dt>
-                    </div>
-                  ))}
-                </dl>
-                {(riscoSel?.nivel === "Crítico" || riscoSel?.nivel === "Atenção") && (
-                  <p className="mt-2 text-caption text-warning">Município com concentração de sinais: verifique reincidência antes de definir o responsável.</p>
-                )}
+        {/* Resumo e régua de escalonamento calculada */}
+        <div className="space-y-4 xl:sticky xl:top-20 xl:col-span-4">
+          <Card>
+            <CardHeader className="border-b pb-4">
+              <div>
+                <CardTitle>Resumo</CardTitle>
+                <CardDescription>Atualiza enquanto você preenche</CardDescription>
               </div>
-            )}
+              <Badge variant="outline" className="tabular">{proximo}</Badge>
+            </CardHeader>
+            <CardContent className="pt-3">
+              <dl className="divide-y text-body">
+                {[
+                  ["Origem", form.origem || "—"],
+                  ["Município", municipioSel ? `${municipioSel.nome} · ${titulo(municipioSel.regional)}` : "—"],
+                  ["Criticidade", form.emergencial ? "Emergencial (acionamento simultâneo)" : form.criticidade],
+                  ["Prazo", diasPrazo >= 0 ? `${diasPrazo} dias · vence ${br(form.prazo)}` : "—"],
+                  ["Responsável", form.responsavel || "—"],
+                  ["Evidências", form.evidencias.length ? `${form.evidencias.length} anexada(s)` : "Nenhuma"],
+                ].map(([k, v]) => (
+                  <div key={k} className="flex justify-between gap-4 py-2">
+                    <dt className="text-muted-foreground">{k}</dt>
+                    <dd className="truncate text-right font-medium">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </CardContent>
+          </Card>
 
-            <div className="relative z-0 h-[380px] overflow-hidden rounded-md border">
-              <MapaCalor riscos={riscos} selecionado={municipioSel} onSelecionar={(m) => set("municipio", m.chave)} />
-            </div>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-muted-foreground">
-              {(Object.keys(NIVEL_UI) as Nivel[]).map((n) => (
-                <span key={n} className="flex items-center gap-1.5">
-                  <span className="size-2.5 rounded-full ring-2 ring-white" style={{ backgroundColor: COR_NIVEL[n] }} /> {n}
-                </span>
-              ))}
-              <span className="ml-auto">Clique no mapa para selecionar</span>
-            </div>
-
-            <div>
-              <p className="mb-1 text-caption font-medium text-muted-foreground">Maiores índices</p>
-              <ol className="divide-y rounded-md border">
-                {riscos.slice(0, 6).map((r, i) => {
-                  const { Icone } = NIVEL_UI[r.nivel];
-                  return (
-                    <li key={r.municipio.chave}>
-                      <button
-                        type="button"
-                        onClick={() => set("municipio", r.municipio.chave)}
-                        className={cn(
-                          "flex h-9 w-full items-center gap-2.5 px-3 text-left text-body hover:bg-muted/60",
-                          form.municipio === r.municipio.chave && "bg-navy-50",
-                        )}
-                      >
-                        <span className="w-4 text-caption text-subtle-foreground tabular">{i + 1}</span>
-                        <Icone className="size-3.5" style={{ color: COR_NIVEL[r.nivel] }} aria-label={r.nivel} />
-                        <span className="flex-1 truncate">{r.municipio.nome}</span>
-                        <span className="text-caption text-muted-foreground tabular">{r.sinais} sinais</span>
-                        <span className="w-8 text-right font-medium tabular">{r.indice}</span>
-                      </button>
+          <Card>
+            <CardHeader>
+              <div>
+                <CardTitle>Escalonamento previsto</CardTitle>
+                <CardDescription>Datas-limite por nível, pelo consumo do prazo</CardDescription>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {diasPrazo > 0 && !form.emergencial ? (
+                <ol className="space-y-2">
+                  {NIVEIS.map((n) => (
+                    <li key={n.id} className="flex items-center gap-3 text-body">
+                      <span className="grid size-7 shrink-0 place-items-center rounded-full border text-[11px] font-semibold text-navy-800">{n.id}</span>
+                      <span className="flex-1">{n.titulo}</span>
+                      <span className="text-caption text-muted-foreground tabular">{n.gatilho}%</span>
+                      <span className="w-20 text-right font-medium tabular">{dataGatilho(n.gatilho)}</span>
                     </li>
-                  );
-                })}
-              </ol>
-            </div>
-          </CardContent>
-        </Card>
+                  ))}
+                </ol>
+              ) : (
+                <p className="text-caption text-muted-foreground">
+                  {form.emergencial ? "Demanda emergencial: os níveis necessários são acionados juntos, sem aguardar a régua." : "Informe recebimento e vencimento para calcular."}
+                </p>
+              )}
+            </CardContent>
+          </Card>
+        </div>
       </div>
 
       <Card>

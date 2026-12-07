@@ -80,7 +80,7 @@ export default function PainelGerencial() {
     <AppShell trilha={["Painel gerencial"]}>
       <CabecalhoPagina
         titulo="Painel gerencial"
-        descricao="Gerência de Relacionamento · visão consolidada das demandas, prazos e resolutividade."
+        descricao="Gerência de Relacionamento · Regional Sul · visão consolidada das demandas, prazos e resolutividade."
         acoes={
           <>
             <Filtros />
@@ -205,7 +205,7 @@ export default function PainelGerencial() {
               <CardTitle>Em aberto por município</CardTitle>
               <CardDescription>Maiores concentrações</CardDescription>
             </div>
-            <Link href="/nova-demanda" aria-label="Abrir mapa de calor" title="Abrir mapa de calor" className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }), "-mr-2 -mt-1")}>
+            <Link href="/mapa-de-calor" aria-label="Abrir mapa de calor" title="Abrir mapa de calor" className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }), "-mr-2 -mt-1")}>
               <ArrowUpRight />
             </Link>
           </CardHeader>

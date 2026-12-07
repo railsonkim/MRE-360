@@ -16,7 +16,14 @@ export type Municipio = {
   pop: number;
 };
 
-export const MUNICIPIOS = (municipiosJson as Municipio[]).slice().sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+/** O MRE 360 trabalha sempre com a Regional Sul. */
+export const REGIONAL = "SUL";
+export const REGIONAL_NOME = "Sul";
+
+/** Municípios da Regional Sul (fonte: municipios_pa.csv do Radar). */
+export const MUNICIPIOS = (municipiosJson as Municipio[])
+  .filter((m) => m.regional === REGIONAL)
+  .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 export const MUNICIPIO_POR_CHAVE = new Map(MUNICIPIOS.map((m) => [m.chave, m]));
 
 const SINAIS_RADAR = sinaisRadarJson as Record<string, { sinais: number; pontos: number }>;
@@ -86,10 +93,10 @@ const BASE: [string, number, Origem[], Criticidade][] = [
   ["REDENCAO", 8, ["Ouvidoria", "Lideranças Comunitárias", "Prefeitura"], "Alta"],
   ["TUCURUI", 7, ["ANEEL", "Ouvidoria", "Influenciadores"], "Média"],
   ["CANAA DOS CARAJAS", 5, ["Ministério Público", "Prefeitura", "Ouvidoria"], "Alta"],
-  ["BELEM", 2, ["Imprensa", "Ouvidoria"], "Média"],
-  ["SANTAREM", 1, ["ANEEL"], "Baixa"],
-  ["ALTAMIRA", 1, ["Prefeitura"], "Média"],
-  ["CASTANHAL", 1, ["PROCON"], "Baixa"],
+  ["XINGUARA", 2, ["Imprensa", "Ouvidoria"], "Média"],
+  ["SAO FELIX DO XINGU", 1, ["ANEEL"], "Baixa"],
+  ["RONDON DO PARA", 1, ["Prefeitura"], "Média"],
+  ["JACUNDA", 1, ["PROCON"], "Baixa"],
 ];
 
 export const DEMANDAS_ABERTAS_EXEMPLO: DemandaMapa[] = BASE.flatMap(([municipio, n, origens, criticidade]) =>

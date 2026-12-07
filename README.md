@@ -12,10 +12,15 @@ npm run dev   # http://localhost:3000
 npm run build # build de produção
 ```
 
+## Escopo
+
+O MRE 360 trabalha **sempre com a Regional Sul** (37 municípios). A constante fica em `src/lib/radar.ts` (`REGIONAL`), e o script do Snowflake exporta só essa regional.
+
 ## Telas
 
 - `/` – Painel gerencial (indicadores, resolução por nível, situação, fila, origem, régua de escalonamento e metas)
-- `/nova-demanda` – Cadastro de demandas + **mapa de calor** por município do Pará. O cadastro não grava no Snowflake (fica no navegador até existir backend).
+- `/nova-demanda` – Cadastro de demandas, com evidências (foto, e-mail, documento) e previsão de escalonamento. Não grava no Snowflake (fica no navegador até existir backend).
+- `/mapa-de-calor` – **Mapa de calor** por município da Regional Sul, com fontes ligáveis, Top 15 ofensores e detalhe por município.
 - `/anexo-iv` – Dashboard de **Anexo IV** (serviços fechados, no prazo × fora do prazo, por mês, serviço, município e regional)
 
 ## Design system
