@@ -23,6 +23,7 @@ O MRE 360 trabalha **sempre com a Regional Sul** (37 municípios). A constante f
 - `/mapa-de-calor` – **Mapa de calor** por município da Regional Sul, com fontes ligáveis, Top 15 ofensores e detalhe por município.
 - `/anexo-iv/compensacao` – **Anexo IV · Compensação**: valor compensado por competência × meta, característica, área, serviço e serviços fechados no/fora do prazo
 - `/anexo-iv/backlog` – **Anexo IV · Backlog**: pendentes, backlog com obras, status CCS, pendência de manutenção, aging, 15 maiores multas fora do prazo, município e serviço
+- `/notas-e-prazos` – **Notas e prazos** (menu Operação): vencendo hoje, fora do prazo, a vencer, total; filtros de município, carteira e busca; notas por carteira, top 10 multas; tabelas de vencendo hoje, próximos 5 dias, giro e todas as notas. Carteira = `CARTEIRA`, Giro = `AGE`, dias em aberto = data-base − `INICIO_DESEJADO`
 - `/anexo-iv` redireciona para a Compensação
 
 ## Design system
