@@ -39,13 +39,19 @@ const FAIXAS = [
   { rotulo: "Mais de 30 dias", teste: (d: number) => d > 30, cor: "bg-red-900" },
 ];
 
+const STATUS = [...new Set(LINHAS.map((l) => l.statusCcs))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+const SEM_MEDIDA = "Sem medida informada";
 const nomeMunicipio = (chave: string) => MUNICIPIO_POR_CHAVE.get(chave)?.nome ?? chave;
 const contar = (linhas: Linha[], chave: (l: Linha) => string) => soma(linhas, chave, () => 1);
 
 export function PaginaBacklog() {
   const [servico, setServico] = useState("");
   const [municipio, setMunicipio] = useState("");
-  const linhas = LINHAS.filter((l) => (!servico || l.servico === servico) && (!municipio || l.municipio === municipio));
+  const [statusSel, setStatusSel] = useState<string[]>([]);
+  // base: filtros de serviço/município; o bloco de status usa a base para continuar mostrando todos os status
+  const base = LINHAS.filter((l) => (!servico || l.servico === servico) && (!municipio || l.municipio === municipio));
+  const linhas = base.filter((l) => !statusSel.length || statusSel.includes(l.statusCcs));
+  const alternarStatus = (st: string) => setStatusSel((a) => (a.includes(st) ? a.filter((x) => x !== st) : [...a, st]));
 
   const fora = linhas.filter((l) => l.foraPrazo);
   const multa = fora.reduce((a, l) => a + l.valorMulta, 0);
@@ -64,11 +70,12 @@ export function PaginaBacklog() {
   const maxObra = Math.max(1, ...obrasPorServico.map((s) => s.com + s.sem));
 
   // Status CCS com quantidade e fora do prazo
-  const status = contar(linhas, (l) => l.statusCcs).map((s) => ({
-    ...s,
-    fora: fora.filter((l) => l.statusCcs === s.chave).length,
-  }));
+  const status = contar(base, (l) => l.statusCcs)
+    .sort((a, b) => a.chave.localeCompare(b.chave, "pt-BR"))
+    .map((s) => ({ ...s, fora: base.filter((l) => l.statusCcs === s.chave && l.foraPrazo).length }));
   const maxStatus = Math.max(1, ...status.map((s) => s.valor));
+
+  const medidas = contar(linhas, (l) => l.medida ?? SEM_MEDIDA);
 
   const faixas = FAIXAS.map((f) => ({ ...f, qtd: linhas.filter((l) => f.teste(l.foraPrazo ? Math.max(l.diasAtraso, 1) : 0)).length }));
 
@@ -97,6 +104,32 @@ export function PaginaBacklog() {
           </>
         }
       />
+
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtro de status CCS">
+        <span className="text-caption font-medium text-muted-foreground">Status CCS</span>
+        {STATUS.map((st) => {
+          const ativo = statusSel.includes(st);
+          return (
+            <button
+              key={st}
+              type="button"
+              aria-pressed={ativo}
+              onClick={() => alternarStatus(st)}
+              className={`h-8 rounded-full border px-3 text-caption font-medium transition-colors ${
+                ativo ? "border-primary bg-primary text-primary-foreground" : "bg-card text-foreground hover:bg-muted"
+              }`}
+            >
+              {st}
+              <span className="ml-1.5 tabular opacity-70">{fmt(LINHAS.filter((l) => l.statusCcs === st).length)}</span>
+            </button>
+          );
+        })}
+        {statusSel.length > 0 && (
+          <button type="button" onClick={() => setStatusSel([])} className="text-caption font-medium text-info hover:underline">
+            Limpar ({statusSel.length})
+          </button>
+        )}
+      </div>
 
       {BRUTO.exemplo && (
         <Alert variant="warning">
@@ -168,13 +201,13 @@ export function PaginaBacklog() {
           <CardHeader>
             <div>
               <CardTitle>Backlog por status CCS</CardTitle>
-              <CardDescription>Quantidade e quantos já estão fora do prazo</CardDescription>
+              <CardDescription>Todos os status existentes · quantidade e quantos já estão fora do prazo</CardDescription>
             </div>
           </CardHeader>
           <CardContent>
             <ul className="space-y-3">
               {status.map((s) => (
-                <li key={s.chave} title={`${s.chave}: ${s.valor} pendentes, ${s.fora} fora do prazo`}>
+                <li key={s.chave} className={statusSel.length && !statusSel.includes(s.chave) ? "opacity-40" : ""} title={`${s.chave}: ${s.valor} pendentes, ${s.fora} fora do prazo`}>
                   <div className="flex items-baseline justify-between text-body">
                     <span>{s.chave}</span>
                     <span className="tabular">
@@ -201,6 +234,43 @@ export function PaginaBacklog() {
         <Card className="xl:col-span-5">
           <CardHeader>
             <div>
+              <CardTitle>Status do prazo</CardTitle>
+              <CardDescription>Situação regulatória de cada nota pendente</CardDescription>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <ListaBarras
+              itens={[
+                { chave: "Fora do prazo (FP)", valor: fora.length },
+                { chave: "No prazo (NP)", valor: linhas.length - fora.length },
+              ]}
+              colunaRotulo="10rem"
+              tom="bg-navy-700"
+            />
+          </CardContent>
+        </Card>
+        <Card className="xl:col-span-7">
+          <CardHeader>
+            <div>
+              <CardTitle>Medida pendente (todos os status)</CardTitle>
+              <CardDescription>
+                {fmt(medidas.length)} medidas diferentes · quantidade e quantas estão fora do prazo
+              </CardDescription>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <ListaBarras
+              itens={medidas.map((m) => ({ ...m, detalhe: `${fmt(fora.filter((l) => (l.medida ?? SEM_MEDIDA) === m.chave).length)} fora` }))}
+              colunaRotulo="16rem"
+            />
+          </CardContent>
+        </Card>
+      </section>
+
+      <section className="grid gap-4 xl:grid-cols-12">
+        <Card className="xl:col-span-5">
+          <CardHeader>
+            <div>
               <CardTitle>Pendência de manutenção</CardTitle>
               <CardDescription>
                 {fmt(manutencao.length)} serviços na gerência de Manutenção · multa potencial{" "}
@@ -210,9 +280,9 @@ export function PaginaBacklog() {
           </CardHeader>
           <CardContent>
             <ListaBarras
-              itens={contar(manutencao, (l) => l.medida ?? "Sem medida informada").map((p) => ({
+              itens={contar(manutencao, (l) => l.medida ?? SEM_MEDIDA).map((p) => ({
                 ...p,
-                detalhe: `${fmt(manutencao.filter((l) => (l.medida ?? "Sem medida informada") === p.chave && l.foraPrazo).length)} fora`,
+                detalhe: `${fmt(manutencao.filter((l) => (l.medida ?? SEM_MEDIDA) === p.chave && l.foraPrazo).length)} fora`,
               }))}
               colunaRotulo="10rem"
               tom="bg-warning"
