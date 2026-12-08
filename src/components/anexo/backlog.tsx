@@ -18,11 +18,15 @@ type Linha = {
   servico: string;
   statusCcs: string;
   obra: boolean;
-  pendencia: string | null;
+  grupo: string;
+  gerencia: string;
+  manutencao: boolean;
+  medida: string | null;
+  foraPrazo: boolean;
   diasAtraso: number;
   valorMulta: number;
 };
-const BRUTO = backlogJson as { geradoEm: string | null; exemplo: boolean; linhas: Linha[] };
+const BRUTO = backlogJson as unknown as { geradoEm: string | null; exemplo: boolean; linhas: Linha[] };
 // Somente Regional Sul
 const LINHAS = BRUTO.linhas.filter((l) => MUNICIPIO_POR_CHAVE.has(l.municipio));
 const SERVICOS = [...new Set(LINHAS.map((l) => l.servico))].sort((a, b) => a.localeCompare(b, "pt-BR"));
@@ -35,18 +39,24 @@ const FAIXAS = [
   { rotulo: "Mais de 30 dias", teste: (d: number) => d > 30, cor: "bg-red-900" },
 ];
 
+const STATUS = [...new Set(LINHAS.map((l) => l.statusCcs))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+const SEM_MEDIDA = "Sem medida informada";
 const nomeMunicipio = (chave: string) => MUNICIPIO_POR_CHAVE.get(chave)?.nome ?? chave;
 const contar = (linhas: Linha[], chave: (l: Linha) => string) => soma(linhas, chave, () => 1);
 
 export function PaginaBacklog() {
   const [servico, setServico] = useState("");
   const [municipio, setMunicipio] = useState("");
-  const linhas = LINHAS.filter((l) => (!servico || l.servico === servico) && (!municipio || l.municipio === municipio));
+  const [statusSel, setStatusSel] = useState<string[]>([]);
+  // base: filtros de serviço/município; o bloco de status usa a base para continuar mostrando todos os status
+  const base = LINHAS.filter((l) => (!servico || l.servico === servico) && (!municipio || l.municipio === municipio));
+  const linhas = base.filter((l) => !statusSel.length || statusSel.includes(l.statusCcs));
+  const alternarStatus = (st: string) => setStatusSel((a) => (a.includes(st) ? a.filter((x) => x !== st) : [...a, st]));
 
-  const fora = linhas.filter((l) => l.diasAtraso > 0);
+  const fora = linhas.filter((l) => l.foraPrazo);
   const multa = fora.reduce((a, l) => a + l.valorMulta, 0);
   const comObra = linhas.filter((l) => l.obra);
-  const comPendencia = linhas.filter((l) => l.pendencia);
+  const manutencao = linhas.filter((l) => l.manutencao);
   const atrasoMedio = fora.length ? fora.reduce((a, l) => a + l.diasAtraso, 0) / fora.length : 0;
   const top15 = [...fora].sort((a, b) => b.valorMulta - a.valorMulta).slice(0, 15);
 
@@ -60,13 +70,14 @@ export function PaginaBacklog() {
   const maxObra = Math.max(1, ...obrasPorServico.map((s) => s.com + s.sem));
 
   // Status CCS com quantidade e fora do prazo
-  const status = contar(linhas, (l) => l.statusCcs).map((s) => ({
-    ...s,
-    fora: fora.filter((l) => l.statusCcs === s.chave).length,
-  }));
+  const status = contar(base, (l) => l.statusCcs)
+    .sort((a, b) => a.chave.localeCompare(b.chave, "pt-BR"))
+    .map((s) => ({ ...s, fora: base.filter((l) => l.statusCcs === s.chave && l.foraPrazo).length }));
   const maxStatus = Math.max(1, ...status.map((s) => s.valor));
 
-  const faixas = FAIXAS.map((f) => ({ ...f, qtd: linhas.filter((l) => f.teste(l.diasAtraso)).length }));
+  const medidas = contar(linhas, (l) => l.medida ?? SEM_MEDIDA);
+
+  const faixas = FAIXAS.map((f) => ({ ...f, qtd: linhas.filter((l) => f.teste(l.foraPrazo ? Math.max(l.diasAtraso, 1) : 0)).length }));
 
   return (
     <>
@@ -94,13 +105,39 @@ export function PaginaBacklog() {
         }
       />
 
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtro de status CCS">
+        <span className="text-caption font-medium text-muted-foreground">Status CCS</span>
+        {STATUS.map((st) => {
+          const ativo = statusSel.includes(st);
+          return (
+            <button
+              key={st}
+              type="button"
+              aria-pressed={ativo}
+              onClick={() => alternarStatus(st)}
+              className={`h-8 rounded-full border px-3 text-caption font-medium transition-colors ${
+                ativo ? "border-primary bg-primary text-primary-foreground" : "bg-card text-foreground hover:bg-muted"
+              }`}
+            >
+              {st}
+              <span className="ml-1.5 tabular opacity-70">{fmt(LINHAS.filter((l) => l.statusCcs === st).length)}</span>
+            </button>
+          );
+        })}
+        {statusSel.length > 0 && (
+          <button type="button" onClick={() => setStatusSel([])} className="text-caption font-medium text-info hover:underline">
+            Limpar ({statusSel.length})
+          </button>
+        )}
+      </div>
+
       {BRUTO.exemplo && (
         <Alert variant="warning">
           <Database />
           <AlertTitle>Dados de exemplo</AlertTitle>
           <AlertDescription>
-            Os valores reais vêm de SB_ATENDIMENTO.EQTL_PA.ANEXOIV_PENDENTES_BASE quando o script scripts/exportar_snowflake.py for executado no seu
-            computador (login SSO).
+            Colunas já mapeadas para SB_ATENDIMENTO.EQTL_PA.ANEXOIV_PENDENTES_BASE. Os valores reais entram quando o script scripts/exportar_snowflake.py
+            for executado no seu computador (login SSO).
           </AlertDescription>
         </Alert>
       )}
@@ -118,7 +155,7 @@ export function PaginaBacklog() {
         <Indicador
           rotulo="Com obra"
           valor={fmt(comObra.length)}
-          detalhe={`${fmt(comObra.filter((l) => l.diasAtraso > 0).length)} fora do prazo`}
+          detalhe={`${fmt(comObra.filter((l) => l.foraPrazo).length)} fora do prazo`}
           Icone={Construction}
           tom="atencao"
         />
@@ -142,7 +179,7 @@ export function PaginaBacklog() {
               {obrasPorServico.map((s) => (
                 <li
                   key={s.servico}
-                  className="group grid grid-cols-[12rem_1fr_auto] items-center gap-3 text-body"
+                  className="group grid grid-cols-[16rem_1fr_auto] items-center gap-3 text-body"
                   title={`${s.servico}: ${s.com} com obra · ${s.sem} sem obra`}
                 >
                   <span className="truncate text-muted-foreground group-hover:text-foreground">{s.servico}</span>
@@ -164,13 +201,13 @@ export function PaginaBacklog() {
           <CardHeader>
             <div>
               <CardTitle>Backlog por status CCS</CardTitle>
-              <CardDescription>Quantidade e quantos já estão fora do prazo</CardDescription>
+              <CardDescription>Todos os status existentes · quantidade e quantos já estão fora do prazo</CardDescription>
             </div>
           </CardHeader>
           <CardContent>
             <ul className="space-y-3">
               {status.map((s) => (
-                <li key={s.chave} title={`${s.chave}: ${s.valor} pendentes, ${s.fora} fora do prazo`}>
+                <li key={s.chave} className={statusSel.length && !statusSel.includes(s.chave) ? "opacity-40" : ""} title={`${s.chave}: ${s.valor} pendentes, ${s.fora} fora do prazo`}>
                   <div className="flex items-baseline justify-between text-body">
                     <span>{s.chave}</span>
                     <span className="tabular">
@@ -197,18 +234,55 @@ export function PaginaBacklog() {
         <Card className="xl:col-span-5">
           <CardHeader>
             <div>
-              <CardTitle>Pendência de manutenção</CardTitle>
+              <CardTitle>Status do prazo</CardTitle>
+              <CardDescription>Situação regulatória de cada nota pendente</CardDescription>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <ListaBarras
+              itens={[
+                { chave: "Fora do prazo (FP)", valor: fora.length },
+                { chave: "No prazo (NP)", valor: linhas.length - fora.length },
+              ]}
+              colunaRotulo="10rem"
+              tom="bg-navy-700"
+            />
+          </CardContent>
+        </Card>
+        <Card className="xl:col-span-7">
+          <CardHeader>
+            <div>
+              <CardTitle>Medida pendente (todos os status)</CardTitle>
               <CardDescription>
-                {fmt(comPendencia.length)} serviços travados por pendência · multa potencial{" "}
-                {fmtBRL(comPendencia.filter((l) => l.diasAtraso > 0).reduce((a, l) => a + l.valorMulta, 0), true)}
+                {fmt(medidas.length)} medidas diferentes · quantidade e quantas estão fora do prazo
               </CardDescription>
             </div>
           </CardHeader>
           <CardContent>
             <ListaBarras
-              itens={contar(comPendencia, (l) => l.pendencia ?? "").map((p) => ({
+              itens={medidas.map((m) => ({ ...m, detalhe: `${fmt(fora.filter((l) => (l.medida ?? SEM_MEDIDA) === m.chave).length)} fora` }))}
+              colunaRotulo="16rem"
+            />
+          </CardContent>
+        </Card>
+      </section>
+
+      <section className="grid gap-4 xl:grid-cols-12">
+        <Card className="xl:col-span-5">
+          <CardHeader>
+            <div>
+              <CardTitle>Pendência de manutenção</CardTitle>
+              <CardDescription>
+                {fmt(manutencao.length)} serviços na gerência de Manutenção · multa potencial{" "}
+                {fmtBRL(manutencao.filter((l) => l.foraPrazo).reduce((a, l) => a + l.valorMulta, 0), true)}
+              </CardDescription>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <ListaBarras
+              itens={contar(manutencao, (l) => l.medida ?? SEM_MEDIDA).map((p) => ({
                 ...p,
-                detalhe: `${fmt(comPendencia.filter((l) => l.pendencia === p.chave && l.diasAtraso > 0).length)} fora`,
+                detalhe: `${fmt(manutencao.filter((l) => (l.medida ?? SEM_MEDIDA) === p.chave && l.foraPrazo).length)} fora`,
               }))}
               colunaRotulo="10rem"
               tom="bg-warning"
@@ -261,7 +335,7 @@ export function PaginaBacklog() {
                 <TableHead>Município</TableHead>
                 <TableHead>Serviço</TableHead>
                 <TableHead>Status CCS</TableHead>
-                <TableHead>Obra / pendência</TableHead>
+                <TableHead>Obra / medida pendente</TableHead>
                 <TableHead className="text-right">Dias de atraso</TableHead>
                 <TableHead className="text-right">Multa</TableHead>
               </TableRow>
@@ -271,13 +345,14 @@ export function PaginaBacklog() {
                 <TableRow key={l.nota}>
                   <TableCell className="text-muted-foreground tabular">{i + 1}</TableCell>
                   <TableCell className="font-medium tabular">{l.nota}</TableCell>
-                  <TableCell className="whitespace-normal">{nomeMunicipio(l.municipio)}</TableCell>
-                  <TableCell>{l.servico}</TableCell>
+                  <TableCell>{nomeMunicipio(l.municipio)}</TableCell>
+                  <TableCell className="max-w-64 truncate" title={l.servico}>{l.servico}</TableCell>
                   <TableCell className="whitespace-normal">{l.statusCcs}</TableCell>
-                  <TableCell className="space-x-1 whitespace-normal">
+                  <TableCell className="max-w-52 space-x-1 truncate">
                     {l.obra && <Badge variant="info">Obra</Badge>}
-                    {l.pendencia && <Badge variant="warning">{l.pendencia}</Badge>}
-                    {!l.obra && !l.pendencia && <span className="text-muted-foreground">—</span>}
+                    {l.manutencao && <Badge variant="warning">Manutenção</Badge>}
+                    {l.medida && <span className="text-caption text-muted-foreground" title={l.medida}>{l.medida}</span>}
+                    {!l.obra && !l.manutencao && !l.medida && <span className="text-muted-foreground">—</span>}
                   </TableCell>
                   <TableCell className="text-right tabular">{fmt(l.diasAtraso)}</TableCell>
                   <TableCell className="text-right font-medium tabular">{fmtBRL(l.valorMulta)}</TableCell>
@@ -325,7 +400,7 @@ export function PaginaBacklog() {
                 const f = fora.filter((l) => l.servico === s.chave).length;
                 return { ...s, detalhe: `${fmtPct((f / s.valor) * 100)} fora` };
               })}
-              colunaRotulo="12rem"
+              colunaRotulo="16rem"
             />
           </CardContent>
         </Card>
