@@ -117,7 +117,7 @@ def escolher(disponiveis: list[str], preferida: str | None, candidatas: list[str
 
 
 COLUNAS_BACKLOG = ["NOTA", "MUNICIPIO", "DESCRICAO", "DESCRICAO_2", "STATUS_CCS", "STATUS_PRAZO", "GERENCIA",
-                   "TXT_MEDIDA_PENDENTE", "CONCLUSAO_DESEJADA", "VALOR_MULTA", "VALOR_MULTA_MAIS_UM_DIA", "VALOR_MULTA_A_VENCER"]
+                   "TXT_MEDIDA_PENDENTE", "CONCLUSAO_DESEJADA", "INICIO_DESEJADO", "CARTEIRA", "AGE", "VALOR_MULTA", "VALOR_MULTA_MAIS_UM_DIA", "VALOR_MULTA_A_VENCER"]
 # Obra = nota do grupo "Conexão com obras" (DESCRICAO_2). Não existe flag de obra na tabela.
 GRUPO_OBRA = "CONEXAO COM OBRAS"
 GERENCIA_MANUTENCAO = "MANUTENCAO"
@@ -150,6 +150,7 @@ def linha_backlog(d: dict, hoje) -> dict:
     se ainda a vencer (NP), VALOR_MULTA_A_VENCER. Dias de atraso: hoje − CONCLUSAO_DESEJADA (corridos)."""
     fora = _texto(d.get("STATUS_PRAZO")).upper() == "FP"
     prazo = _data(d.get("CONCLUSAO_DESEJADA"))
+    abertura = _data(d.get("INICIO_DESEJADO"))
     valor = (_num(d.get("VALOR_MULTA")) or _num(d.get("VALOR_MULTA_MAIS_UM_DIA"))) if fora else _num(d.get("VALOR_MULTA_A_VENCER"))
     return {
         "nota": _texto(d.get("NOTA")),
@@ -161,6 +162,10 @@ def linha_backlog(d: dict, hoje) -> dict:
         "gerencia": _texto(d.get("GERENCIA")).capitalize() or "Não informada",
         "manutencao": chave(d.get("GERENCIA")) == GERENCIA_MANUTENCAO,
         "medida": _texto(d.get("TXT_MEDIDA_PENDENTE")) or None,
+        "carteira": _texto(d.get("CARTEIRA")) or None,
+        "giro": _texto(d.get("AGE")) or None,
+        "abertura": abertura.isoformat() if abertura else None,
+        "prazo": prazo.isoformat() if prazo else None,
         "diasAtraso": (hoje - prazo).days if prazo else 0,
         "foraPrazo": fora,
         "valorMulta": round(valor, 2),
@@ -196,7 +201,7 @@ def exportar_de_xlsx(a) -> None:
         hoje = datetime.now().date()
         linhas = [linha_backlog(d, hoje) for d in _ler_xlsx(a.xlsx_pendentes) if _texto(d.get("REGIONAL")).upper() == reg]
         (saida / SAIDA_BACKLOG.name).write_text(
-            json.dumps({"geradoEm": agora, "exemplo": False, "regional": reg, "linhas": linhas}, ensure_ascii=False), encoding="utf-8")
+            json.dumps({"geradoEm": agora, "dataBase": hoje.isoformat(), "exemplo": False, "regional": reg, "linhas": linhas}, ensure_ascii=False), encoding="utf-8")
         print(f"OK: {saida / SAIDA_BACKLOG.name} · {len(linhas)} notas pendentes")
     if a.xlsx_fechadas:
         agreg: dict[tuple, list[set | int]] = {}
@@ -337,7 +342,7 @@ def main() -> None:
     )
     print(f"OK: {SAIDA_ANEXO.relative_to(RAIZ)} · {len(linhas_anexo)} linhas")
     SAIDA_BACKLOG.write_text(
-        json.dumps({"geradoEm": saida["geradoEm"], "exemplo": False, "regional": a.regional.upper(), "linhas": linhas_backlog},
+        json.dumps({"geradoEm": saida["geradoEm"], "dataBase": datetime.now().date().isoformat(), "exemplo": False, "regional": a.regional.upper(), "linhas": linhas_backlog},
                    ensure_ascii=False),
         encoding="utf-8",
     )
