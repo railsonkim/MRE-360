@@ -51,10 +51,10 @@ T_RECLAMACAO = "RECLAMACAO_FECHADA"
 T_ANEXO = "ANEXOIV_FECHADAS_BASE"
 T_PENDENTES = "ANEXOIV_PENDENTES_BASE"
 
-CAND_DATA = ["DATA_FECHAMENTO", "DT_FECHAMENTO", "DATA_CONCLUSAO", "DATA_ENCERRAMENTO", "DATA_BAIXA",
+CAND_DATA = ["DATA_FIM_SERVICO", "DATA_FECHAMENTO", "DT_FECHAMENTO", "DATA_CONCLUSAO", "DATA_ENCERRAMENTO", "DATA_BAIXA",
              "DATA_EXECUCAO", "DATA_DA_NOTA", "DATA_NOTA", "DATA_ABERTURA", "DATA"]
 CAND_MUNICIPIO = ["MUNICIPIO", "NOME_MUNICIPIO", "DESC_MUNICIPIO", "MUNICIPIO_UC", "CIDADE", "LOCALIDADE"]
-CAND_SERVICO = ["AGRUP_FATOR_X", "AGRUPAMENTO", "DESC_SERVICO", "DESCRICAO_SERVICO", "SERVICO", "TIPO_SERVICO", "COD_SERVICO"]
+CAND_SERVICO = ["DESCRICAO", "AGRUPAMENTO", "DESC_SERVICO", "DESCRICAO_SERVICO", "SERVICO", "TIPO_SERVICO", "COD_SERVICO"]
 CAND_NOTA = ["NOTA", "NUM_NOTA", "NUMERO_NOTA", "ORDEM", "NUM_ORDEM"]
 CAND_STATUS = ["STATUS_CCS", "STATUS_SISTEMA", "STATUS_USUARIO", "DESC_STATUS", "STATUS_NOTA", "STATUS"]
 CAND_OBRA = ["POSSUI_OBRA", "FLAG_OBRA", "IND_OBRA", "COM_OBRA", "OBRA", "NUM_OBRA", "NUMERO_OBRA", "PEP", "ELEMENTO_PEP"]
@@ -116,56 +116,102 @@ def escolher(disponiveis: list[str], preferida: str | None, candidatas: list[str
     return None
 
 
-def exportar_backlog(cur, col: list[str], validos: set[str], a) -> list[dict]:
-    """Backlog do Anexo IV. Detecta as colunas; ajuste com --backlog-* se a detecção errar."""
-    c_nota = escolher(col, None, CAND_NOTA, obrigatoria=False)
-    c_mun = escolher(col, a.anexo_municipio, CAND_MUNICIPIO)
-    c_serv = escolher(col, a.anexo_servico, ["DESC_CODIGO_SERVICO", *CAND_SERVICO], obrigatoria=False)
-    c_status = escolher(col, a.backlog_status, CAND_STATUS, obrigatoria=False)
-    c_obra = escolher(col, a.backlog_obra, CAND_OBRA, obrigatoria=False)
-    c_pend = escolher(col, a.backlog_pendencia, CAND_PENDENCIA, obrigatoria=False)
-    c_atraso = escolher(col, a.backlog_atraso, CAND_ATRASO, obrigatoria=False)
-    c_prazo = None if c_atraso else escolher(col, a.backlog_prazo, CAND_DATA_PRAZO, obrigatoria=False)
-    c_valor = escolher(col, a.backlog_valor, CAND_VALOR, obrigatoria=False)
-    print(f"Backlog: nota={c_nota} município={c_mun} serviço={c_serv} status={c_status} obra={c_obra} "
-          f"pendência={c_pend} atraso={c_atraso or c_prazo} valor={c_valor}")
+COLUNAS_BACKLOG = ["NOTA", "MUNICIPIO", "DESCRICAO", "DESCRICAO_2", "STATUS_CCS", "STATUS_PRAZO", "GERENCIA",
+                   "TXT_MEDIDA_PENDENTE", "CONCLUSAO_DESEJADA", "VALOR_MULTA", "VALOR_MULTA_MAIS_UM_DIA", "VALOR_MULTA_A_VENCER"]
+# Obra = nota do grupo "Conexão com obras" (DESCRICAO_2). Não existe flag de obra na tabela.
+GRUPO_OBRA = "CONEXAO COM OBRAS"
+GERENCIA_MANUTENCAO = "MANUTENCAO"
 
-    txt = lambda c, padrao: f"COALESCE(NULLIF(TRIM(TO_VARCHAR({c})), ''), '{padrao}')" if c else f"'{padrao}'"  # noqa: E731
-    if c_atraso:
-        atraso = f"COALESCE(TRY_TO_NUMBER(TO_VARCHAR({c_atraso})), 0)"
-    elif c_prazo:
-        atraso = f"DATEDIFF(DAY, TRY_TO_DATE(TO_VARCHAR({c_prazo})), CURRENT_DATE())"
-    else:
-        atraso = "0"
-    # Obra: flag (S/1/SIM/TRUE) ou coluna de número da obra preenchida
-    obra = (
-        f"IFF(UPPER(TRIM(COALESCE(TO_VARCHAR({c_obra}), ''))) IN ('', '0', 'N', 'NAO', 'NÃO', 'FALSE', '-'), 0, 1)"
-        if c_obra else "0"
-    )
+
+def _num(v) -> float:
+    try:
+        x = float(v)
+    except (TypeError, ValueError):
+        return 0.0
+    return 0.0 if x != x else x  # NaN -> 0
+
+
+def _texto(v) -> str:
+    return "" if v is None or (isinstance(v, float) and v != v) else str(v).strip()
+
+
+def _data(v):
+    t = _texto(v)[:10]
+    try:
+        return datetime.strptime(t, "%Y-%m-%d").date()
+    except ValueError:
+        return None
+
+
+def linha_backlog(d: dict, hoje) -> dict:
+    """Uma nota pendente de ANEXOIV_PENDENTES_BASE -> linha do JSON (sem dados do cliente).
+
+    Fora do prazo: STATUS_PRAZO = 'FP'. Multa: VALOR_MULTA já vencida; se vier nulo, a projeção de +1 dia;
+    se ainda a vencer (NP), VALOR_MULTA_A_VENCER. Dias de atraso: hoje − CONCLUSAO_DESEJADA (corridos)."""
+    fora = _texto(d.get("STATUS_PRAZO")).upper() == "FP"
+    prazo = _data(d.get("CONCLUSAO_DESEJADA"))
+    valor = (_num(d.get("VALOR_MULTA")) or _num(d.get("VALOR_MULTA_MAIS_UM_DIA"))) if fora else _num(d.get("VALOR_MULTA_A_VENCER"))
+    return {
+        "nota": _texto(d.get("NOTA")),
+        "municipio": chave(d.get("MUNICIPIO")),
+        "servico": _texto(d.get("DESCRICAO")).capitalize() or "Não informado",
+        "grupo": _texto(d.get("DESCRICAO_2")).capitalize() or "Não informado",
+        "statusCcs": _texto(d.get("STATUS_CCS")).upper() or "—",
+        "obra": chave(d.get("DESCRICAO_2")) == GRUPO_OBRA,
+        "gerencia": _texto(d.get("GERENCIA")).capitalize() or "Não informada",
+        "manutencao": chave(d.get("GERENCIA")) == GERENCIA_MANUTENCAO,
+        "medida": _texto(d.get("TXT_MEDIDA_PENDENTE")) or None,
+        "diasAtraso": (hoje - prazo).days if prazo else 0,
+        "foraPrazo": fora,
+        "valorMulta": round(valor, 2),
+    }
+
+
+def exportar_backlog(cur, a) -> list[dict]:
     cur.execute(
-        f"""
-        SELECT {txt(c_nota, '-') if c_nota else 'NULL'}, {c_mun}, {txt(c_serv, 'Não informado')}, {txt(c_status, 'Não informado')},
-               {obra}, {f"NULLIF(TRIM(TO_VARCHAR({c_pend})), '')" if c_pend else 'NULL'}, {atraso},
-               {f"COALESCE(TRY_TO_DOUBLE(TO_VARCHAR({c_valor})), 0)" if c_valor else '0'}
-        FROM {DB}.{SCHEMA}.{T_PENDENTES}
-        """
+        f"SELECT {', '.join(COLUNAS_BACKLOG)} FROM {DB}.{SCHEMA}.{T_PENDENTES} WHERE UPPER(REGIONAL) = %s",
+        (a.regional.upper(),),
     )
-    linhas = []
-    for i, (nota, mun, serv, status, ob, pend, dias, valor) in enumerate(cur.fetchall()):
-        k = chave(mun)
-        if k not in validos:
-            continue
-        linhas.append({
-            "nota": str(nota) if nota else f"#{i + 1}",
-            "municipio": k,
-            "servico": str(serv).strip().title(),
-            "statusCcs": str(status).strip().capitalize(),
-            "obra": bool(ob),
-            "pendencia": str(pend).strip().capitalize() if pend else None,
-            "diasAtraso": int(dias or 0),
-            "valorMulta": round(float(valor or 0), 2),
-        })
-    return linhas
+    nomes = [c[0] for c in cur.description]
+    hoje = datetime.now().date()
+    return [linha_backlog(dict(zip(nomes, r)), hoje) for r in cur.fetchall()]
+
+
+def _ler_xlsx(caminho: str) -> list[dict]:
+    import openpyxl  # noqa: PLC0415
+
+    ws = openpyxl.load_workbook(caminho, read_only=True).worksheets[0]
+    linhas = ws.iter_rows(values_only=True)
+    cab = [str(c).upper() for c in next(linhas)]
+    return [dict(zip(cab, r)) for r in linhas]
+
+
+def exportar_de_xlsx(a) -> None:
+    """Modo offline: gera os JSON do Anexo IV a partir de exportações xlsx do Snowflake (mesma lógica do modo online)."""
+    saida = Path(a.saida_dir) if a.saida_dir else SAIDA_BACKLOG.parent
+    saida.mkdir(parents=True, exist_ok=True)
+    reg = a.regional.upper()
+    agora = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    if a.xlsx_pendentes:
+        hoje = datetime.now().date()
+        linhas = [linha_backlog(d, hoje) for d in _ler_xlsx(a.xlsx_pendentes) if _texto(d.get("REGIONAL")).upper() == reg]
+        (saida / SAIDA_BACKLOG.name).write_text(
+            json.dumps({"geradoEm": agora, "exemplo": False, "regional": reg, "linhas": linhas}, ensure_ascii=False), encoding="utf-8")
+        print(f"OK: {saida / SAIDA_BACKLOG.name} · {len(linhas)} notas pendentes")
+    if a.xlsx_fechadas:
+        agreg: dict[tuple, list[set | int]] = {}
+        for d in _ler_xlsx(a.xlsx_fechadas):
+            if _texto(d.get("REGIONAL")).upper() != reg:
+                continue
+            mes = _texto(d.get("DATA_FIM_SERVICO"))[:7]
+            k = (mes, chave(d.get("MUNICIPIO")), _texto(d.get("DESCRICAO")).capitalize() or "Não informado")
+            item = agreg.setdefault(k, [set(), 0])
+            item[0].add(_texto(d.get("NOTA")))
+            item[1] += _texto(d.get("STATUS_PRAZO")).upper() == "FP"
+        linhas = [{"mes": m, "municipio": mu, "servico": sv, "total": len(n), "foraPrazo": int(fp)} for (m, mu, sv), (n, fp) in sorted(agreg.items())]
+        (saida / SAIDA_ANEXO.name).write_text(
+            json.dumps({"geradoEm": agora, "exemplo": False, "linhas": linhas}, ensure_ascii=False), encoding="utf-8")
+        print(f"OK: {saida / SAIDA_ANEXO.name} · {len(linhas)} linhas")
 
 
 def main() -> None:
@@ -177,14 +223,15 @@ def main() -> None:
     ap.add_argument("--anexo-municipio")
     ap.add_argument("--anexo-prazo", help="coluna que indica fora do prazo (opcional)")
     ap.add_argument("--anexo-servico", help="coluna do tipo de serviço/agrupamento (opcional)")
-    ap.add_argument("--backlog-status", help="coluna do status CCS em ANEXOIV_PENDENTES_BASE")
-    ap.add_argument("--backlog-obra", help="coluna que indica obra (flag ou número da obra)")
-    ap.add_argument("--backlog-pendencia", help="coluna da pendência de manutenção")
-    ap.add_argument("--backlog-atraso", help="coluna de dias de atraso (ou use --backlog-prazo)")
-    ap.add_argument("--backlog-prazo", help="coluna da data limite (calcula os dias de atraso)")
-    ap.add_argument("--backlog-valor", help="coluna do valor da multa/compensação")
+    ap.add_argument("--xlsx-pendentes", help="modo offline: xlsx exportado de ANEXOIV_PENDENTES_BASE (não conecta ao Snowflake)")
+    ap.add_argument("--xlsx-fechadas", help="modo offline: xlsx exportado de ANEXOIV_FECHADAS_BASE")
+    ap.add_argument("--saida-dir", help="pasta de saída dos JSON (padrão src/data)")
     ap.add_argument("--csv-detalhe", help="opcional: grava também um CSV local com as contagens")
     a = ap.parse_args()
+
+    if a.xlsx_pendentes or a.xlsx_fechadas:
+        exportar_de_xlsx(a)
+        return
 
     con = conectar()
     cur = con.cursor()
@@ -272,7 +319,7 @@ def main() -> None:
                                  "total": int(n), "foraPrazo": int(nfp or 0)})
 
         # 4) Backlog: serviços pendentes (ANEXOIV_PENDENTES_BASE), uma linha por nota
-        linhas_backlog = exportar_backlog(cur, col_pen, validos, a)
+        linhas_backlog = exportar_backlog(cur, a)
     finally:
         cur.close()
         con.close()

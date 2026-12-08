@@ -47,7 +47,7 @@ git add src/data && git commit -m "Atualiza dados Snowflake" && git push
 
 - `src/data/sinais-snowflake.json` – reclamações fechadas (`RECLAMACAO_FECHADA`, mesmos filtros do Radar) e Anexo IV por município → mapa de calor.
 - `src/data/anexo-iv.json` – `ANEXOIV_FECHADAS_BASE` por mês × município × serviço → dashboard de Anexo IV. Até a primeira exportação ele contém **dados de exemplo**.
-- `src/data/anexo-iv-backlog.json` – `ANEXOIV_PENDENTES_BASE` (uma linha por nota: município, serviço, status CCS, obra, pendência, dias de atraso, valor) → Anexo IV · Backlog. As colunas são detectadas; ajuste com `--backlog-status`, `--backlog-obra`, `--backlog-pendencia`, `--backlog-atraso`/`--backlog-prazo`, `--backlog-valor`.
+- `src/data/anexo-iv-backlog.json` – `ANEXOIV_PENDENTES_BASE` (Regional Sul, uma linha por nota, sem dados do cliente) → Anexo IV · Backlog. Colunas usadas: `NOTA, MUNICIPIO, DESCRICAO, DESCRICAO_2` (obra = "Conexão com obras"), `STATUS_CCS, STATUS_PRAZO` (FP = fora do prazo), `GERENCIA` (Manutenção), `TXT_MEDIDA_PENDENTE, CONCLUSAO_DESEJADA, VALOR_MULTA / VALOR_MULTA_MAIS_UM_DIA / VALOR_MULTA_A_VENCER`.
 - `src/data/anexo-iv-compensacao.json` – ainda **exemplo**, com os campos do BI ANEXO IV COMPENSAÇÃO (a origem do BI é o Oracle `TEC_ANEXO3_CALCULO_PA`, fora do Snowflake).
 
 Pesos no índice do mapa: Reclamação 1 × 50, Grandes Clientes 5 × 70 (iguais ao Radar), Anexo IV 2 × 60 e fora do prazo 2 × 100 (proposta).
@@ -68,3 +68,13 @@ Para adicionar outros componentes shadcn: `npx shadcn@latest add <componente>` (
 1. Acesse https://vercel.com/new e importe este repositório do GitHub.
 2. Framework: **Next.js** (detectado automaticamente). Não há variáveis de ambiente.
 3. Clique em **Deploy**. Cada push na `main` gera um novo deploy.
+
+
+### Modo offline (xlsx)
+Sem acesso ao Snowflake, gere os JSON a partir de exportações xlsx das duas tabelas:
+
+```bash
+python scripts/exportar_snowflake.py --xlsx-pendentes PENDENTES.xlsx --xlsx-fechadas FECHADAS.xlsx
+```
+
+O repositório é público: os JSON com dados reais não devem ser commitados enquanto ele não for privado.
