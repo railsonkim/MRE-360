@@ -1,0 +1,9 @@
+{
+  "name": "mre-360-exportador",
+  "private": true,
+  "type": "module",
+  "description": "Envia os JSON exportados do Snowflake para o Vercel Blob privado (usado só no container Docker).",
+  "dependencies": {
+    "@vercel/blob": "2.9.0"
+  }
+}

@@ -1,0 +1,7 @@
+# O build do exportador só precisa de scripts/, src/data/municipios-pa.json e docker/
+node_modules
+.next
+.git
+docker/.env
+docker/segredos
+docker/node_modules

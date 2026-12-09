@@ -1,0 +1,2 @@
+Coloque aqui a chave privada do Snowflake (rsa_key.p8) se usar autenticação por par de chaves.
+Tudo nesta pasta, exceto este arquivo, fica fora do git.

@@ -35,16 +35,13 @@ O MRE 360 trabalha **sempre com a Regional Sul** (37 municípios). A constante f
 
 ## Dados do Snowflake (mapa de calor e Anexo IV)
 
-O app não conecta direto ao Snowflake (o acesso é por SSO corporativo). Um script roda no computador com acesso e gera JSONs só com contagens agregadas:
+Os dados reais **não ficam no repositório** (ele é público). Um container Docker no computador com acesso ao Snowflake roda `scripts/exportar_snowflake.py` a cada 3 h, filtra a Regional Sul e envia os JSON (só contagens e notas sem dados do cliente) para um **Vercel Blob privado**. O site lê de lá (`src/lib/dados-snowflake.ts`, revalida a cada 15 min) e, se o Blob estiver vazio, usa os arquivos de exemplo de `src/data/`.
 
-```bash
-pip install snowflake-connector-python
-set SNOWFLAKE_ACCOUNT=<conta>
-set SNOWFLAKE_USER=<e-mail corporativo>
-python scripts/exportar_snowflake.py --mostrar-colunas   # confere as colunas
-python scripts/exportar_snowflake.py --dias 180
-git add src/data && git commit -m "Atualiza dados Snowflake" && git push
-```
+Passo a passo: **[docker/README.md](docker/README.md)**.
+
+> Não faça commit de JSON com dados reais em `src/data/`: esses arquivos são só o exemplo/fallback.
+
+Arquivos (exemplo em `src/data/`, real no Blob em `snowflake/`):
 
 - `src/data/sinais-snowflake.json` – reclamações fechadas (`RECLAMACAO_FECHADA`, mesmos filtros do Radar) e Anexo IV por município → mapa de calor.
 - `src/data/anexo-iv.json` – `ANEXOIV_FECHADAS_BASE` por mês × município × serviço → dashboard de Anexo IV. Até a primeira exportação ele contém **dados de exemplo**.

@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import { AlarmClock, CalendarClock, CalendarDays, Database, FileText, Search } from "lucide-react";
-import backlogJson from "@/data/anexo-iv-backlog.json";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,6 +9,7 @@ import { Input, Select } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { CabecalhoPagina } from "@/components/shell";
 import { MUNICIPIO_POR_CHAVE, REGIONAL_NOME } from "@/lib/radar";
+import type { DadosBacklog } from "@/lib/tipos-snowflake";
 import { fmt, fmtBRL, fmtPct, Indicador, ListaBarras, soma } from "./kit";
 
 type Nota = {
@@ -23,10 +23,6 @@ type Nota = {
   foraPrazo: boolean;
   valorMulta: number;
 };
-const BRUTO = backlogJson as unknown as { geradoEm: string | null; dataBase: string; exemplo: boolean; linhas: Nota[] };
-// Somente Regional Sul. A data-base é a da exportação (não a do relógio), para "vencendo hoje" fazer sentido.
-const NOTAS = BRUTO.linhas.filter((l) => MUNICIPIO_POR_CHAVE.has(l.municipio));
-const BASE = new Date(`${BRUTO.dataBase}T00:00:00`);
 
 const SEM_CARTEIRA = "Sem carteira";
 const SEM_GIRO = "Sem giro informado";
@@ -35,18 +31,19 @@ const dias = (de: string | null, ate: Date) => (de ? Math.round((ate.getTime() -
 const fmtData = (iso: string | null) => (iso ? iso.split("-").reverse().join("/") : "—");
 
 /** Quantos dias faltam para vencer (0 = hoje; negativo = já venceu). */
-const diasParaVencer = (n: Nota) => (n.prazo ? -(dias(n.prazo, BASE) ?? 0) : null);
-const venceHoje = (n: Nota) => !n.foraPrazo && diasParaVencer(n) === 0;
-const proximos5 = (n: Nota) => !n.foraPrazo && (diasParaVencer(n) ?? 99) >= 1 && (diasParaVencer(n) ?? 99) <= 5;
+// A data-base é a da exportação (não a do relógio), para "vencendo hoje" fazer sentido.
+const diasParaVencer = (n: Nota, base: Date) => (n.prazo ? -(dias(n.prazo, base) ?? 0) : null);
+const venceHoje = (n: Nota, base: Date) => !n.foraPrazo && diasParaVencer(n, base) === 0;
+const proximos5 = (n: Nota, base: Date) => !n.foraPrazo && (diasParaVencer(n, base) ?? 99) >= 1 && (diasParaVencer(n, base) ?? 99) <= 5;
 
-function StatusPrazo({ n }: { n: Nota }) {
+function StatusPrazo({ n, base }: { n: Nota; base: Date }) {
   if (n.foraPrazo) return <Badge variant="destructive">Fora do prazo</Badge>;
-  if (venceHoje(n)) return <Badge variant="warning">Vence hoje</Badge>;
-  const d = diasParaVencer(n);
+  if (venceHoje(n, base)) return <Badge variant="warning">Vence hoje</Badge>;
+  const d = diasParaVencer(n, base);
   return d !== null && d <= 5 ? <Badge variant="warning">Vence em {d} d</Badge> : <Badge variant="success">A vencer</Badge>;
 }
 
-function TabelaNotas({ notas, vazio, limite = 50 }: { notas: Nota[]; vazio: string; limite?: number }) {
+function TabelaNotas({ notas, base, vazio, limite = 50 }: { notas: Nota[]; base: Date; vazio: string; limite?: number }) {
   return (
     <Table>
       <TableHeader>
@@ -69,8 +66,8 @@ function TabelaNotas({ notas, vazio, limite = 50 }: { notas: Nota[]; vazio: stri
             <TableCell className="max-w-64 truncate" title={n.servico}>{n.servico}</TableCell>
             <TableCell>{n.carteira ?? <span className="text-muted-foreground">—</span>}</TableCell>
             <TableCell className="tabular">{fmtData(n.prazo)}</TableCell>
-            <TableCell className="text-right tabular">{fmt(Math.max(dias(n.abertura, BASE) ?? 0, 0))}</TableCell>
-            <TableCell><StatusPrazo n={n} /></TableCell>
+            <TableCell className="text-right tabular">{fmt(Math.max(dias(n.abertura, base) ?? 0, 0))}</TableCell>
+            <TableCell><StatusPrazo n={n} base={base} /></TableCell>
             <TableCell className="text-right font-medium tabular">{fmtBRL(n.valorMulta)}</TableCell>
           </TableRow>
         ))}
@@ -84,7 +81,11 @@ function TabelaNotas({ notas, vazio, limite = 50 }: { notas: Nota[]; vazio: stri
   );
 }
 
-export function PaginaNotasPrazos() {
+export function PaginaNotasPrazos({ dados }: { dados: DadosBacklog }) {
+  const BRUTO = dados as unknown as { geradoEm: string | null; dataBase: string; exemplo: boolean; linhas: Nota[] };
+  // Somente Regional Sul
+  const NOTAS = useMemo(() => BRUTO.linhas.filter((l) => MUNICIPIO_POR_CHAVE.has(l.municipio)), [BRUTO]);
+  const BASE = useMemo(() => new Date(`${BRUTO.dataBase}T00:00:00`), [BRUTO.dataBase]);
   const [municipio, setMunicipio] = useState("");
   const [carteira, setCarteira] = useState("");
   const [busca, setBusca] = useState("");
@@ -97,12 +98,12 @@ export function PaginaNotasPrazos() {
         (!carteira || (n.carteira ?? SEM_CARTEIRA) === carteira) &&
         (!q || n.nota.includes(q) || nomeMunicipio(n.municipio).toLowerCase().includes(q) || n.servico.toLowerCase().includes(q)),
     );
-  }, [municipio, carteira, busca]);
+  }, [NOTAS, municipio, carteira, busca]);
 
-  const hoje = notas.filter(venceHoje).sort((a, b) => b.valorMulta - a.valorMulta);
+  const hoje = notas.filter((n) => venceHoje(n, BASE)).sort((a, b) => b.valorMulta - a.valorMulta);
   const fora = notas.filter((n) => n.foraPrazo);
   const aVencer = notas.filter((n) => !n.foraPrazo);
-  const prox = notas.filter(proximos5).sort((a, b) => (a.prazo ?? "").localeCompare(b.prazo ?? "") || b.valorMulta - a.valorMulta);
+  const prox = notas.filter((n) => proximos5(n, BASE)).sort((a, b) => (a.prazo ?? "").localeCompare(b.prazo ?? "") || b.valorMulta - a.valorMulta);
   const porCarteira = soma(notas, (n) => n.carteira ?? SEM_CARTEIRA, () => 1);
   const top10 = [...notas].sort((a, b) => b.valorMulta - a.valorMulta).slice(0, 10);
 
@@ -206,7 +207,7 @@ export function PaginaNotasPrazos() {
           <Badge variant={hoje.length ? "warning" : "success"}>{fmt(hoje.length)} notas</Badge>
         </CardHeader>
         <CardContent className="p-0">
-          <TabelaNotas notas={hoje} vazio="Nenhuma nota vence hoje." limite={10} />
+          <TabelaNotas base={BASE} notas={hoje} vazio="Nenhuma nota vence hoje." limite={10} />
         </CardContent>
       </Card>
 
@@ -219,7 +220,7 @@ export function PaginaNotasPrazos() {
           <Badge variant="info">{fmt(prox.length)} notas</Badge>
         </CardHeader>
         <CardContent className="p-0">
-          <TabelaNotas notas={prox} vazio="Nenhuma nota vence nos próximos 5 dias." limite={10} />
+          <TabelaNotas base={BASE} notas={prox} vazio="Nenhuma nota vence nos próximos 5 dias." limite={10} />
         </CardContent>
       </Card>
 
@@ -272,6 +273,7 @@ export function PaginaNotasPrazos() {
         </CardHeader>
         <CardContent className="p-0">
           <TabelaNotas
+            base={BASE}
             notas={[...notas].sort((a, b) => Number(b.foraPrazo) - Number(a.foraPrazo) || (a.prazo ?? "").localeCompare(b.prazo ?? ""))}
             vazio="Nenhuma nota encontrada com esses filtros."
           />

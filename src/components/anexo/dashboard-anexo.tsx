@@ -2,18 +2,17 @@
 
 import { useMemo } from "react";
 import { AlertOctagon, AlertTriangle, CheckCircle2, ClipboardCheck, MapPinned, Timer } from "lucide-react";
-import anexoJson from "@/data/anexo-iv.json";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { MUNICIPIO_POR_CHAVE } from "@/lib/radar";
+import type { DadosFechados, LinhaFechados } from "@/lib/tipos-snowflake";
 import { cn } from "@/lib/utils";
 
-type Linha = { mes: string; municipio: string; servico: string; total: number; foraPrazo: number };
-const BRUTO = anexoJson as { geradoEm: string | null; exemplo: boolean; dias: number; linhas: Linha[] };
+type Linha = LinhaFechados;
 // Somente Regional Sul (MUNICIPIO_POR_CHAVE contém apenas os municípios da regional)
-const DADOS = { ...BRUTO, linhas: BRUTO.linhas.filter((l) => MUNICIPIO_POR_CHAVE.has(l.municipio)) };
+const linhasSul = (d: DadosFechados) => d.linhas.filter((l) => MUNICIPIO_POR_CHAVE.has(l.municipio));
 
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const rotuloMes = (m: string) => `${MESES[Number(m.slice(5, 7)) - 1]}/${m.slice(2, 4)}`;
@@ -58,16 +57,15 @@ function Indicador({ rotulo, valor, detalhe, Icone, chip }: { rotulo: string; va
   );
 }
 
-export const SERVICOS_FECHADOS = [...new Set(DADOS.linhas.map((l) => l.servico))].sort();
-export const FECHADOS_EXEMPLO = DADOS.exemplo;
+export const servicosFechados = (d: DadosFechados) => [...new Set(linhasSul(d).map((l) => l.servico))].sort();
 
 /** Serviços fechados no período: prazo, evolução, serviços e municípios. */
-export function AnaliseFechados({ servico }: { servico: string }) {
+export function AnaliseFechados({ servico, dados }: { servico: string; dados: DadosFechados }) {
 
   const linhas = useMemo(
     () =>
-      DADOS.linhas.filter((l) => !servico || l.servico === servico),
-    [servico],
+      linhasSul(dados).filter((l) => !servico || l.servico === servico),
+    [dados, servico],
   );
 
   const total = linhas.reduce((a, l) => a + l.total, 0);

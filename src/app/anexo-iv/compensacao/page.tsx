@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import { PaginaCompensacao } from "@/components/anexo/compensacao";
 import { AppShell } from "@/components/shell";
+import { carregarFechados } from "@/lib/dados-snowflake";
 
 export const metadata: Metadata = { title: "Anexo IV · Compensação · MRE 360" };
 
-export default function AnexoIVCompensacaoPage() {
+export default async function AnexoIVCompensacaoPage() {
+  const fechados = await carregarFechados();
   return (
     <AppShell trilha={["Gestão", "Anexo IV", "Compensação"]}>
-      <PaginaCompensacao />
+      <PaginaCompensacao fechados={fechados} />
     </AppShell>
   );
 }
