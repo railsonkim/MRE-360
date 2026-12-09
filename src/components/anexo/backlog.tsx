@@ -1,8 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { AlarmClock, Banknote, Construction, Database, Hourglass, Inbox } from "lucide-react";
-import backlogJson from "@/data/anexo-iv-backlog.json";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,6 +9,7 @@ import { Select } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { CabecalhoPagina } from "@/components/shell";
 import { MUNICIPIO_POR_CHAVE, REGIONAL_NOME } from "@/lib/radar";
+import type { DadosBacklog } from "@/lib/tipos-snowflake";
 import { fmt, fmtBRL, fmtPct, Indicador, ListaBarras, soma } from "./kit";
 
 type Linha = {
@@ -26,10 +26,6 @@ type Linha = {
   diasAtraso: number;
   valorMulta: number;
 };
-const BRUTO = backlogJson as unknown as { geradoEm: string | null; exemplo: boolean; linhas: Linha[] };
-// Somente Regional Sul
-const LINHAS = BRUTO.linhas.filter((l) => MUNICIPIO_POR_CHAVE.has(l.municipio));
-const SERVICOS = [...new Set(LINHAS.map((l) => l.servico))].sort((a, b) => a.localeCompare(b, "pt-BR"));
 
 const FAIXAS = [
   { rotulo: "No prazo", teste: (d: number) => d <= 0, cor: "bg-success" },
@@ -39,12 +35,18 @@ const FAIXAS = [
   { rotulo: "Mais de 30 dias", teste: (d: number) => d > 30, cor: "bg-red-900" },
 ];
 
-const STATUS = [...new Set(LINHAS.map((l) => l.statusCcs))].sort((a, b) => a.localeCompare(b, "pt-BR"));
 const SEM_MEDIDA = "Sem medida informada";
 const nomeMunicipio = (chave: string) => MUNICIPIO_POR_CHAVE.get(chave)?.nome ?? chave;
 const contar = (linhas: Linha[], chave: (l: Linha) => string) => soma(linhas, chave, () => 1);
 
-export function PaginaBacklog() {
+export function PaginaBacklog({ dados }: { dados: DadosBacklog }) {
+  const BRUTO = dados as unknown as { geradoEm: string | null; exemplo: boolean; linhas: Linha[] };
+  const { LINHAS, SERVICOS, STATUS } = useMemo(() => {
+    // Somente Regional Sul
+    const LINHAS = BRUTO.linhas.filter((l) => MUNICIPIO_POR_CHAVE.has(l.municipio));
+    const ordenar = (v: string[]) => [...new Set(v)].sort((a, b) => a.localeCompare(b, "pt-BR"));
+    return { LINHAS, SERVICOS: ordenar(LINHAS.map((l) => l.servico)), STATUS: ordenar(LINHAS.map((l) => l.statusCcs)) };
+  }, [BRUTO]);
   const [servico, setServico] = useState("");
   const [municipio, setMunicipio] = useState("");
   const [statusSel, setStatusSel] = useState<string[]>([]);

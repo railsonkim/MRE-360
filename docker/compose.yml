@@ -1,0 +1,13 @@
+# Uso (na pasta docker/):  docker compose up -d --build
+services:
+  exportador:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: mre360-exportador
+    env_file: .env            # credenciais: copie .env.exemplo para .env (fica fora do git)
+    environment:
+      GOOGLE_APPLICATION_CREDENTIALS: /segredos/conta-servico.json
+    volumes:
+      - ./segredos:/segredos:ro   # conta-servico.json do Google (e rsa_key.p8, se usar par de chaves)
+    restart: unless-stopped   # volta sozinho quando o Docker Desktop abrir

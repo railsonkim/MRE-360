@@ -9,13 +9,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Select } from "@/components/ui/input";
 import { CabecalhoPagina } from "@/components/shell";
 import { REGIONAL_NOME } from "@/lib/radar";
-import { AnaliseFechados, SERVICOS_FECHADOS } from "./dashboard-anexo";
+import type { DadosFechados } from "@/lib/tipos-snowflake";
+import { AnaliseFechados, servicosFechados } from "./dashboard-anexo";
 import { fmtBRL, fmtPct, Indicador, ListaBarras, rotuloMes, soma, TituloSecao } from "./kit";
 
 type Linha = { competencia: string; servico: string; caracteristica: string; area: string; valor: number };
 const DADOS = compJson as { geradoEm: string | null; exemplo: boolean; linhas: Linha[]; metas: { competencia: string; meta: number }[] };
 
-export function PaginaCompensacao() {
+export function PaginaCompensacao({ fechados }: { fechados: DadosFechados }) {
   const [servico, setServico] = useState("");
   const linhas = DADOS.linhas.filter((l) => !servico || l.servico === servico);
   const porMes = soma(linhas, (l) => l.competencia, (l) => l.valor).sort((a, b) => a.chave.localeCompare(b.chave));
@@ -37,7 +38,7 @@ export function PaginaCompensacao() {
             <Badge variant="info" className="h-9 rounded-md px-3 text-body">Regional {REGIONAL_NOME}</Badge>
             <Select aria-label="Serviço" value={servico} onChange={(e) => setServico(e.target.value)} className="w-60">
               <option value="">Todos os serviços</option>
-              {SERVICOS_FECHADOS.map((s) => (
+              {servicosFechados(fechados).map((s) => (
                 <option key={s}>{s}</option>
               ))}
             </Select>
@@ -169,7 +170,7 @@ export function PaginaCompensacao() {
       )}
 
       <TituloSecao titulo="Serviços fechados e prazo" descricao="Origem da compensação: serviços concluídos fora do prazo regulatório" />
-      <AnaliseFechados servico={servico} />
+      <AnaliseFechados servico={servico} dados={fechados} />
     </>
   );
 }

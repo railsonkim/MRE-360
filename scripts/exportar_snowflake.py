@@ -15,8 +15,7 @@ Somente a Regional Sul (padrão; ver --regional). Os municípios vêm de src/dat
 Saídas (só contagens agregadas, nenhum dado de cliente):
   - src/data/sinais-snowflake.json  -> mapa de calor (por município)
   - src/data/anexo-iv.json          -> dashboard de Anexo IV (mês × município × serviço)
-Depois: git add src/data/sinais-snowflake.json && git commit -m "Atualiza sinais Snowflake" && git push
-(a Vercel publica sozinha).
+Agendado no Docker (docker/README.md): gera os JSON em --saida-dir e scripts/enviar_planilha.py grava na Planilha Google privada.
 
 Uso (no computador com acesso ao Snowflake):
     pip install snowflake-connector-python
@@ -26,8 +25,14 @@ Uso (no computador com acesso ao Snowflake):
     python scripts/exportar_snowflake.py --dias 180
     python scripts/exportar_snowflake.py --mostrar-colunas     (lista as colunas das duas tabelas)
 
-Autenticação: SSO pelo navegador (externalbrowser), como no Power BI.
-Para usuário/senha, defina SNOWFLAKE_AUTHENTICATOR=snowflake e SNOWFLAKE_PASSWORD.
+Autenticação (a primeira variável definida vence):
+  - SNOWFLAKE_TOKEN              -> token de acesso programático (PAT), recomendado no Docker
+  - SNOWFLAKE_PRIVATE_KEY_FILE   -> par de chaves (key-pair; senha da chave em SNOWFLAKE_PRIVATE_KEY_PASSPHRASE)
+  - SNOWFLAKE_PASSWORD           -> usuário/senha
+  - nenhuma                      -> SSO pelo navegador (externalbrowser), como no Power BI. Não funciona no Docker.
+SNOWFLAKE_AUTHENTICATOR força um autenticador específico.
+
+Exportação agendada no Docker: ver docker/README.md (gera os JSON e grava na Planilha Google privada).
 """
 from __future__ import annotations
 
@@ -85,11 +90,26 @@ def conectar():
         "warehouse": os.getenv("SNOWFLAKE_WAREHOUSE", "WH_EQTLINFO"),
         "database": DB,
         "schema": SCHEMA,
-        "authenticator": os.getenv("SNOWFLAKE_AUTHENTICATOR", "externalbrowser"),
     }
+    if os.getenv("SNOWFLAKE_TOKEN"):
+        auth = "PROGRAMMATIC_ACCESS_TOKEN"
+    elif os.getenv("SNOWFLAKE_PRIVATE_KEY_FILE"):
+        auth = "SNOWFLAKE_JWT"
+    elif os.getenv("SNOWFLAKE_PASSWORD"):
+        auth = "snowflake"
+    else:
+        auth = "externalbrowser"
+    params["authenticator"] = os.getenv("SNOWFLAKE_AUTHENTICATOR") or auth
     if os.getenv("SNOWFLAKE_ROLE"):
         params["role"] = os.environ["SNOWFLAKE_ROLE"]
-    if params["authenticator"] == "snowflake":
+    autent = params["authenticator"].upper()
+    if autent == "PROGRAMMATIC_ACCESS_TOKEN":
+        params["token"] = os.environ["SNOWFLAKE_TOKEN"]
+    elif autent == "SNOWFLAKE_JWT":
+        params["private_key_file"] = os.environ["SNOWFLAKE_PRIVATE_KEY_FILE"]
+        if os.getenv("SNOWFLAKE_PRIVATE_KEY_PASSPHRASE"):
+            params["private_key_file_pwd"] = os.environ["SNOWFLAKE_PRIVATE_KEY_PASSPHRASE"]
+    elif autent == "SNOWFLAKE":
         params["password"] = os.environ["SNOWFLAKE_PASSWORD"]
     return snowflake.connector.connect(**params)
 
@@ -238,6 +258,12 @@ def main() -> None:
         exportar_de_xlsx(a)
         return
 
+    global SAIDA, SAIDA_ANEXO, SAIDA_BACKLOG  # noqa: PLW0603
+    if a.saida_dir:
+        pasta = Path(a.saida_dir).resolve()
+        pasta.mkdir(parents=True, exist_ok=True)
+        SAIDA, SAIDA_ANEXO, SAIDA_BACKLOG = pasta / SAIDA.name, pasta / SAIDA_ANEXO.name, pasta / SAIDA_BACKLOG.name
+
     con = conectar()
     cur = con.cursor()
     try:
@@ -340,15 +366,15 @@ def main() -> None:
         json.dumps({"geradoEm": saida["geradoEm"], "exemplo": False, "dias": a.dias, "linhas": linhas_anexo}, ensure_ascii=False),
         encoding="utf-8",
     )
-    print(f"OK: {SAIDA_ANEXO.relative_to(RAIZ)} · {len(linhas_anexo)} linhas")
+    print(f"OK: {SAIDA_ANEXO} · {len(linhas_anexo)} linhas")
     SAIDA_BACKLOG.write_text(
         json.dumps({"geradoEm": saida["geradoEm"], "dataBase": datetime.now().date().isoformat(), "exemplo": False, "regional": a.regional.upper(), "linhas": linhas_backlog},
                    ensure_ascii=False),
         encoding="utf-8",
     )
-    print(f"OK: {SAIDA_BACKLOG.relative_to(RAIZ)} · {len(linhas_backlog)} notas pendentes")
+    print(f"OK: {SAIDA_BACKLOG} · {len(linhas_backlog)} notas pendentes")
     tot = {k: sum(v[k] for v in dados.values()) for k in ("reclamacoes", "grandesClientes", "anexoIV", "anexoIVForaPrazo")}
-    print(f"OK: {SAIDA.relative_to(RAIZ)} · {len(dados)} municípios · {tot}")
+    print(f"OK: {SAIDA} · {len(dados)} municípios · {tot}")
 
     if a.csv_detalhe:
         with open(a.csv_detalhe, "w", newline="", encoding="utf-8") as f:

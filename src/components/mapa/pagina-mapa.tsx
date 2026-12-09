@@ -18,11 +18,11 @@ import {
   MUNICIPIO_POR_CHAVE,
   MUNICIPIOS,
   REGIONAL_NOME,
-  SNOWFLAKE,
   type Fonte,
   type Nivel,
 } from "@/lib/radar";
 import { useDemandas } from "@/lib/store-demandas";
+import type { SinaisSnowflake } from "@/lib/tipos-snowflake";
 import { cn } from "@/lib/utils";
 
 const MapaLeaflet = dynamic(() => import("./mapa-leaflet"), {
@@ -39,7 +39,7 @@ const NIVEL_UI: Record<Nivel, { Icone: typeof AlertOctagon; variant: "destructiv
 const NIVEIS_ORDEM = Object.keys(NIVEL_UI) as Nivel[];
 const titulo = (t: string) => t.charAt(0) + t.slice(1).toLowerCase();
 
-export function PaginaMapaCalor() {
+export function PaginaMapaCalor({ snowflake }: { snowflake: SinaisSnowflake }) {
   const cadastradas = useDemandas();
   const [fontes, setFontes] = useState<Set<Fonte>>(() => new Set(Object.keys(FONTES) as Fonte[]));
   const [nivelFiltro, setNivelFiltro] = useState<Nivel | "">("");
@@ -58,14 +58,15 @@ export function PaginaMapaCalor() {
       calcularRisco(
         [...DEMANDAS_ABERTAS_EXEMPLO, ...cadastradas.map((d) => ({ municipio: d.municipio, origem: d.origem, criticidade: d.criticidade }))],
         fontes,
+        snowflake,
       ),
-    [cadastradas, fontes],
+    [cadastradas, fontes, snowflake],
   );
   const riscos = todos.filter((r) => !nivelFiltro || r.nivel === nivelFiltro);
   const contagem = (n: Nivel) => (n === "Sem Evidências" ? MUNICIPIOS.length - todos.length : todos.filter((r) => r.nivel === n).length);
   const municipioSel = sel ? MUNICIPIO_POR_CHAVE.get(sel) : undefined;
   const riscoSel = todos.find((r) => r.municipio.chave === sel);
-  const temSnowflake = Object.keys(SNOWFLAKE.municipios).length > 0;
+  const temSnowflake = Object.keys(snowflake.municipios).length > 0;
   const fontesAtivas = (Object.keys(FONTES) as Fonte[]).filter((f) => fontes.has(f));
 
   return (

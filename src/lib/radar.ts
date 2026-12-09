@@ -5,6 +5,7 @@
 import municipiosJson from "@/data/municipios-pa.json";
 import sinaisRadarJson from "@/data/sinais-radar.json";
 import sinaisSnowflakeJson from "@/data/sinais-snowflake.json";
+import type { SinaisSnowflake } from "@/lib/tipos-snowflake";
 
 export type Municipio = {
   ibge: string;
@@ -28,12 +29,8 @@ export const MUNICIPIO_POR_CHAVE = new Map(MUNICIPIOS.map((m) => [m.chave, m]));
 
 const SINAIS_RADAR = sinaisRadarJson as Record<string, { sinais: number; pontos: number }>;
 
-type ContagemSnowflake = { reclamacoes: number; grandesClientes: number; anexoIV: number; anexoIVForaPrazo: number };
-export const SNOWFLAKE = sinaisSnowflakeJson as {
-  geradoEm: string | null;
-  dias: number;
-  municipios: Record<string, ContagemSnowflake>;
-};
+/** Exemplo versionado (vazio). Os dados reais chegam da Planilha Google (src/lib/dados-snowflake.ts). */
+export const SNOWFLAKE_EXEMPLO = sinaisSnowflakeJson as SinaisSnowflake;
 
 /** Fontes do mapa de calor. Pesos × severidade seguem o Radar (dTipoFonte); Anexo IV é proposta. */
 export const FONTES = {
@@ -126,7 +123,7 @@ export type RiscoMunicipio = {
 
 const zero = (): Record<Fonte, number> => ({ mre: 0, reclamacoes: 0, grandesClientes: 0, anexoIV: 0, web: 0 });
 
-export function calcularRisco(demandas: DemandaMapa[], fontes: Set<Fonte>): RiscoMunicipio[] {
+export function calcularRisco(demandas: DemandaMapa[], fontes: Set<Fonte>, snowflake: SinaisSnowflake = SNOWFLAKE_EXEMPLO): RiscoMunicipio[] {
   const acc = new Map<string, { porFonte: Record<Fonte, number>; pontos: number; temMP: boolean }>();
   const get = (k: string) => {
     let v = acc.get(k);
@@ -142,7 +139,7 @@ export function calcularRisco(demandas: DemandaMapa[], fontes: Set<Fonte>): Risc
       if (d.origem === "Ministério Público") v.temMP = true;
     }
   }
-  for (const [k, c] of Object.entries(SNOWFLAKE.municipios)) {
+  for (const [k, c] of Object.entries(snowflake.municipios)) {
     if (!MUNICIPIO_POR_CHAVE.has(k)) continue;
     const v = get(k);
     if (fontes.has("reclamacoes")) {
