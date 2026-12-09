@@ -2,7 +2,7 @@ import { revalidateTag } from "next/cache";
 import { TAG_SNOWFLAKE } from "@/lib/dados-snowflake";
 
 /**
- * Chamado pelo exportador Docker logo após enviar os JSON ao Blob, para o site mostrar os dados novos
+ * Chamado pelo exportador Docker logo após gravar a Planilha Google, para o site mostrar os dados novos
  * sem esperar a revalidação automática (15 min). Protegido por REVALIDAR_TOKEN (variável de ambiente na Vercel).
  */
 export async function POST(req: Request) {

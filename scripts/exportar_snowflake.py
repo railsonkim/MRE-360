@@ -15,7 +15,7 @@ Somente a Regional Sul (padrão; ver --regional). Os municípios vêm de src/dat
 Saídas (só contagens agregadas, nenhum dado de cliente):
   - src/data/sinais-snowflake.json  -> mapa de calor (por município)
   - src/data/anexo-iv.json          -> dashboard de Anexo IV (mês × município × serviço)
-Agendado no Docker (docker/README.md): gera os JSON em --saida-dir e envia ao Vercel Blob privado.
+Agendado no Docker (docker/README.md): gera os JSON em --saida-dir e scripts/enviar_planilha.py grava na Planilha Google privada.
 
 Uso (no computador com acesso ao Snowflake):
     pip install snowflake-connector-python
@@ -32,7 +32,7 @@ Autenticação (a primeira variável definida vence):
   - nenhuma                      -> SSO pelo navegador (externalbrowser), como no Power BI. Não funciona no Docker.
 SNOWFLAKE_AUTHENTICATOR força um autenticador específico.
 
-Exportação agendada no Docker: ver docker/README.md (gera os JSON e envia para o Vercel Blob privado).
+Exportação agendada no Docker: ver docker/README.md (gera os JSON e grava na Planilha Google privada).
 """
 from __future__ import annotations
 

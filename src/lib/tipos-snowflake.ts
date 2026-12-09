@@ -1,4 +1,4 @@
-// Formato dos JSON gerados por scripts/exportar_snowflake.py (src/data/*.json e Vercel Blob "snowflake/*.json").
+// Formato dos JSON gerados por scripts/exportar_snowflake.py (src/data/*.json e abas da Planilha Google privada).
 
 export type ContagemSnowflake = { reclamacoes: number; grandesClientes: number; anexoIV: number; anexoIVForaPrazo: number };
 

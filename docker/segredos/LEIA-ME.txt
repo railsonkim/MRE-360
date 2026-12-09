@@ -1,2 +1,4 @@
-Coloque aqui a chave privada do Snowflake (rsa_key.p8) se usar autenticação por par de chaves.
+Coloque aqui:
+  - conta-servico.json  -> chave JSON da conta de serviço do Google Cloud (obrigatório)
+  - rsa_key.p8          -> chave privada do Snowflake, só se usar autenticação por par de chaves
 Tudo nesta pasta, exceto este arquivo, fica fora do git.

@@ -29,7 +29,7 @@ export const MUNICIPIO_POR_CHAVE = new Map(MUNICIPIOS.map((m) => [m.chave, m]));
 
 const SINAIS_RADAR = sinaisRadarJson as Record<string, { sinais: number; pontos: number }>;
 
-/** Exemplo versionado (vazio). Os dados reais chegam pelo Vercel Blob (src/lib/dados-snowflake.ts). */
+/** Exemplo versionado (vazio). Os dados reais chegam da Planilha Google (src/lib/dados-snowflake.ts). */
 export const SNOWFLAKE_EXEMPLO = sinaisSnowflakeJson as SinaisSnowflake;
 
 /** Fontes do mapa de calor. Pesos × severidade seguem o Radar (dTipoFonte); Anexo IV é proposta. */
