@@ -35,7 +35,7 @@ O MRE 360 trabalha **sempre com a Regional Sul** (37 municípios). A constante f
 
 ## Dados do Snowflake (mapa de calor e Anexo IV)
 
-Os dados reais **não ficam no repositório** (ele é público). Um container Docker no computador com acesso ao Snowflake roda `scripts/exportar_snowflake.py` a cada 3 h, filtra a Regional Sul e grava o resultado (só contagens e notas sem dados do cliente) numa **Planilha Google privada** (`scripts/enviar_planilha.py`). O site lê a planilha pelo servidor com uma conta de serviço do Google Cloud (`src/lib/dados-snowflake.ts`, revalida a cada 15 min) e, se ela estiver vazia, usa os arquivos de exemplo de `src/data/`.
+Os dados reais **não ficam no repositório** (ele é público). Um container Docker no computador com acesso ao Snowflake roda `scripts/exportar_snowflake.py` uma vez por dia, filtra a Regional Sul e grava o resultado (só contagens e notas sem dados do cliente) numa **Planilha Google privada** (`scripts/enviar_planilha.py`). O site lê a planilha pelo servidor com uma conta de serviço do Google Cloud (`src/lib/dados-snowflake.ts`, revalida a cada 15 min) e, se ela estiver vazia, usa os arquivos de exemplo de `src/data/`.
 
 Passo a passo: **[docker/README.md](docker/README.md)**.
 

@@ -28,7 +28,7 @@ const bool = (v: Celula | null) => v === true || String(v).toUpperCase() === "TR
 async function carregarTudo(): Promise<Dados> {
   "use cache";
   cacheTag(TAG_SNOWFLAKE);
-  // Revalida a cada 15 min (a exportação roda a cada 3 h). O exportador também chama /api/revalidar.
+  // Revalida a cada 15 min (a exportação roda uma vez por dia). O exportador também chama /api/revalidar.
   cacheLife({ stale: 300, revalidate: 900, expire: 86400 });
 
   if (!sheetsConfigurado()) return EXEMPLO;

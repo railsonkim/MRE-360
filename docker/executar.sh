@@ -1,7 +1,9 @@
 #!/bin/sh
-# Loop do container: exporta do Snowflake (Regional Sul), envia à Planilha Google e dorme INTERVALO_HORAS.
+# Loop do container: exporta do Snowflake (Regional Sul), grava na Planilha Google e repete todo dia.
+# Roda uma vez ao iniciar e depois diariamente no HORARIO (padrão 06:00, horário de Belém).
+# Se INTERVALO_HORAS estiver definido, usa esse intervalo fixo no lugar do horário diário.
 set -u
-INTERVALO_HORAS="${INTERVALO_HORAS:-3}"
+HORARIO="${HORARIO:-06:00}"
 SAIDA=/tmp/saida
 
 rodar() {
@@ -11,16 +13,28 @@ rodar() {
     && python /app/scripts/enviar_planilha.py --pasta "$SAIDA"
 }
 
+segundos_ate_proxima() {
+  if [ -n "${INTERVALO_HORAS:-}" ]; then
+    awk "BEGIN { print int(${INTERVALO_HORAS} * 3600) }"
+    return
+  fi
+  agora=$(date +%s)
+  alvo=$(date -d "today ${HORARIO}" +%s)
+  [ "$alvo" -le "$agora" ] && alvo=$(date -d "tomorrow ${HORARIO}" +%s)
+  echo $((alvo - agora))
+}
+
 while true; do
   if rodar; then
     echo "== concluído"
     status=0
   else
-    echo "== FALHOU (os dados anteriores continuam no site). Nova tentativa no próximo ciclo."
+    echo "== FALHOU (os dados anteriores continuam na planilha e no site). Nova tentativa na próxima rodada."
     status=1
   fi
   rm -rf "$SAIDA"
   [ "${UMA_VEZ:-0}" = "1" ] && exit "$status"
-  echo "== próxima exportação em ${INTERVALO_HORAS} h"
-  sleep "$(awk "BEGIN { print int(${INTERVALO_HORAS} * 3600) }")"
+  espera=$(segundos_ate_proxima)
+  echo "== próxima exportação: $(date -d "@$(( $(date +%s) + espera ))" '+%d/%m/%Y %H:%M')"
+  sleep "$espera"
 done

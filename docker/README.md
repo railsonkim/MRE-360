@@ -1,7 +1,7 @@
 # Exportação agendada do Snowflake (Docker → Planilha Google)
 
-Um container no seu computador roda `scripts/exportar_snowflake.py` a cada **3 horas** (configurável),
-filtra a **Regional Sul** e grava o resultado numa **Planilha Google privada**. O site (Vercel) lê a planilha
+Um container no seu computador roda `scripts/exportar_snowflake.py` **uma vez por dia** (padrão 06:00, configurável),
+filtra a **Regional Sul** e grava o resultado numa **Planilha Google privada**, que é a fonte de dados do site para tudo que vem do Snowflake. O site (Vercel) lê a planilha
 pelo servidor, com uma **conta de serviço do Google Cloud**. A planilha nunca fica pública.
 
 ```
@@ -21,7 +21,7 @@ Seu PC (Docker) ──► Snowflake (SB_ATENDIMENTO.EQTL_PA)
 - As abas são criadas sozinhas e substituídas a cada envio. Não edite os dados à mão: a próxima rodada sobrescreve.
 - Nenhum dado real vai para o repositório: credenciais ficam em `docker/.env` e `docker/segredos/` (fora do git).
 - Se a planilha estiver vazia ou inacessível, o site mostra os **dados de exemplo** de `src/data/`.
-- O site atualiza em até 15 min depois do envio (ou na hora, com o aviso opcional do passo 4).
+- O site reflete a planilha em até 15 min depois do envio (ou na hora, com o aviso opcional do passo 4).
 - O computador precisa estar ligado e com o Docker Desktop aberto para a exportação rodar.
 
 ## 1. Google Cloud: conta de serviço
@@ -89,7 +89,7 @@ Deve terminar com `Planilha: aba ...` para as 4 abas e `== concluído`. Confira 
 ## 6. Deixar agendado
 
 ```powershell
-docker compose up -d        # roda agora e depois a cada INTERVALO_HORAS
+docker compose up -d        # roda agora e depois todo dia no HORARIO
 docker compose logs -f      # acompanhar (Ctrl+C para sair)
 docker compose down         # parar
 ```
@@ -97,7 +97,7 @@ docker compose down         # parar
 O container reinicia sozinho (`restart: unless-stopped`). No Docker Desktop, ative
 **Settings → General → Start Docker Desktop when you sign in** para voltar depois de reiniciar o PC.
 
-Para mudar a frequência, altere `INTERVALO_HORAS` no `.env` e rode `docker compose up -d` de novo.
+Para mudar o horário, altere `HORARIO` no `.env` (ou use `INTERVALO_HORAS` para um intervalo fixo) e rode `docker compose up -d` de novo. Se o PC estiver desligado no horário, a exportação roda assim que o Docker Desktop abrir.
 Depois de atualizar o repositório (`git pull`), rode `docker compose up -d --build`.
 
 ## Problemas comuns
@@ -108,5 +108,5 @@ Depois de atualizar o repositório (`git pull`), rode `docker compose up -d --bu
 - **`PERMISSION_DENIED` / 403 na planilha**: a planilha não foi compartilhada com o e-mail da conta de serviço,
   ou a Google Sheets API não está ativada no projeto.
 - **`Chave da conta de serviço não encontrada`**: falta `docker/segredos/conta-servico.json`.
-- **Falha numa rodada**: os dados anteriores continuam na planilha e no site; o container tenta de novo no próximo ciclo.
+- **Falha numa rodada**: os dados anteriores continuam na planilha e no site; o container tenta de novo na próxima rodada (ou rode o teste do passo 5 na hora).
 - **Ver colunas das tabelas**: `docker compose run --rm exportador python /app/scripts/exportar_snowflake.py --mostrar-colunas`.
