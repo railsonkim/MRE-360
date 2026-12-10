@@ -72,7 +72,7 @@ export function ListaBarras({
         <li
           key={i.chave}
           className="group grid items-center gap-3 text-body"
-          style={{ gridTemplateColumns: `${colunaRotulo} 1fr auto` }}
+          style={{ gridTemplateColumns: `min(${colunaRotulo}, 36%) minmax(2rem, 1fr) auto` }}
           title={`${i.chave}: ${formato(i.valor)}${i.detalhe ? ` · ${i.detalhe}` : ""}`}
         >
           <span className="truncate text-muted-foreground group-hover:text-foreground">{i.chave}</span>
@@ -81,7 +81,7 @@ export function ListaBarras({
           </span>
           <span className="text-right font-medium tabular">
             {formato(i.valor)}
-            {i.detalhe && <span className="ml-1.5 text-caption font-normal text-muted-foreground">{i.detalhe}</span>}
+            {i.detalhe && <span className="block text-caption font-normal text-muted-foreground sm:ml-1.5 sm:inline">{i.detalhe}</span>}
           </span>
         </li>
       ))}

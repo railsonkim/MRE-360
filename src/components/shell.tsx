@@ -187,13 +187,17 @@ function BarraSuperior({ trilha }: { trilha: string[] }) {
         </button>
         <span className="hidden h-5 w-px bg-border lg:block" />
         <nav aria-label="Trilha" className="flex min-w-0 items-center gap-1.5 text-body">
-          <span className="text-muted-foreground">MRE 360</span>
-          {trilha.map((t, i) => (
-            <span key={t} className="flex items-center gap-1.5">
-              <ChevronRight className="size-3.5 text-subtle-foreground" />
-              <span className={i === trilha.length - 1 ? "font-medium text-foreground" : "text-muted-foreground"}>{t}</span>
-            </span>
-          ))}
+          <span className="hidden text-muted-foreground sm:inline">MRE 360</span>
+          {trilha.map((t, i) => {
+            const ultimo = i === trilha.length - 1;
+            // no celular mostra só a página atual
+            return (
+              <span key={t} className={cn("min-w-0 items-center gap-1.5", ultimo ? "flex" : "hidden sm:flex")}>
+                <ChevronRight className="hidden size-3.5 shrink-0 text-subtle-foreground sm:block" />
+                <span className={cn("truncate", ultimo ? "font-medium text-foreground" : "text-muted-foreground")}>{t}</span>
+              </span>
+            );
+          })}
         </nav>
         <div className="ml-auto flex items-center gap-1">
           <label className="mr-2 hidden h-9 w-72 items-center gap-2 rounded-md border border-input bg-muted/60 px-3 text-muted-foreground focus-within:border-ring focus-within:bg-card md:flex">

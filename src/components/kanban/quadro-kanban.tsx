@@ -6,6 +6,7 @@ import {
   AlertOctagon,
   AlertTriangle,
   ArrowUpRight,
+  Camera,
   CheckCircle2,
   CircleDashed,
   CircleDot,
@@ -14,6 +15,8 @@ import {
   Inbox,
   Layers,
   MapPin,
+  Paperclip,
+  Pencil,
   PlusCircle,
   RotateCcw,
   Search,
@@ -44,7 +47,9 @@ import {
   type DemandaKanban,
   type Etapa,
 } from "@/lib/kanban";
-import { useDemandas } from "@/lib/store-demandas";
+import { useDemandas, type Evidencia } from "@/lib/store-demandas";
+import { CampoEvidencias, lerArquivos } from "@/components/cadastro/evidencias";
+import { VisualizadorEvidencia } from "@/components/cadastro/visualizador-evidencia";
 import { cn } from "@/lib/utils";
 
 type Agrupar = "etapa" | "nivel";
@@ -93,7 +98,7 @@ type Pendente =
   | { tipo: "encerrar"; d: DemandaKanban };
 
 function registrar(d: DemandaKanban, texto: string, mudancas: Partial<DemandaKanban>, autor = "Frederico Nolasco") {
-  salvarDemanda({ ...d, ...mudancas, historico: [...d.historico, { data: hojeISO(), texto, autor }] });
+  return salvarDemanda({ ...d, ...mudancas, historico: [...d.historico, { data: hojeISO(), texto, autor }] });
 }
 
 /** Mover sem formulário (voltar etapa, devolver a nível inferior, iniciar tratamento). */
@@ -106,6 +111,18 @@ function moverSimples(d: DemandaKanban, etapa: Etapa) {
     solucaoData: reabriu ? undefined : d.solucaoData,
   });
 }
+
+/** Troca a lista de evidências do cartão e registra no histórico. Devolve false se o navegador estiver sem espaço. */
+function atualizarEvidencias(d: DemandaKanban, nova: Evidencia[]) {
+  const antes = d.evidencias ?? [];
+  const novas = nova.filter((e) => !antes.some((a) => a.id === e.id));
+  const removidas = antes.filter((a) => !nova.some((e) => e.id === a.id));
+  const nomes = (l: Evidencia[]) => (l.length === 1 ? l[0].nome : `${l.length} arquivos`);
+  const texto = novas.length ? `Evidência anexada: ${nomes(novas)}` : `Evidência removida: ${nomes(removidas)}`;
+  return registrar(d, texto, { evidencias: nova });
+}
+
+type VerEvidencia = (d: DemandaKanban, e: Evidencia) => void;
 
 function devolver(d: DemandaKanban, para: Nivel) {
   registrar(d, `Devolvida ao ${para} – ${NOME_NIVEL[para]}`, {
@@ -144,7 +161,20 @@ export function QuadroKanban() {
   const [alvo, setAlvo] = useState<string | null>(null);
   const [pendente, setPendente] = useState<Pendente | null>(null);
   const [aberto, setAberto] = useState<string | null>(null);
-  const [painel, setPainel] = useState(true);
+  const [painelEscolhido, setPainel] = useState<boolean | null>(null);
+  const celular = useSyncExternalStore(
+    (cb) => {
+      const mq = window.matchMedia("(max-width: 767px)");
+      mq.addEventListener("change", cb);
+      return () => mq.removeEventListener("change", cb);
+    },
+    () => window.matchMedia("(max-width: 767px)").matches,
+    () => false,
+  );
+  // No celular o painel de hierarquia começa fechado para o quadro aparecer primeiro.
+  const painel = painelEscolhido ?? !celular;
+  const [foto, setFoto] = useState<{ protocolo: string; id: string } | null>(null);
+  const verEvidencia: VerEvidencia = (d, e) => setFoto({ protocolo: d.protocolo, id: e.id });
 
   const opcoes = (k: "origem" | "municipio" | "criticidade") => [...new Set(demandas.map((d) => d[k]))].sort((a, b) => a.localeCompare(b, "pt-BR"));
 
@@ -189,8 +219,12 @@ export function QuadroKanban() {
     const d = demandas.find((x) => x.protocolo === arrastando);
     setArrastando(null);
     setAlvo(null);
-    if (!d) return;
-    if (agrupar === "nivel") {
+    if (d) moverPara(d, colunaId, agrupar);
+  };
+
+  /** Mesma regra do arrastar, usada também pelo seletor "Mover para" (telas de toque). */
+  const moverPara = (d: DemandaKanban, colunaId: string, modo: Agrupar) => {
+    if (modo === "nivel") {
       const para = colunaId as Nivel;
       const delta = ORDEM_NIVEL.indexOf(para) - ORDEM_NIVEL.indexOf(d.nivel);
       if (delta > 0) setPendente({ tipo: "escalonar", d, para });
@@ -221,7 +255,7 @@ export function QuadroKanban() {
     <div className="space-y-4">
       {/* Barra de filtros (no estilo do Plane: busca + filtros + exibição) */}
       <div className="flex flex-wrap items-center gap-2">
-        <label className="flex h-9 w-64 items-center gap-2 rounded-md border border-input bg-card px-2.5 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/25">
+        <label className="flex h-9 w-full items-center gap-2 rounded-md border sm:w-64 border-input bg-card px-2.5 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/25">
           <Search className="size-4 text-muted-foreground" />
           <input
             value={busca}
@@ -230,6 +264,7 @@ export function QuadroKanban() {
             className="w-full bg-transparent text-body outline-none placeholder:text-subtle-foreground"
           />
         </label>
+        <div className="grid w-full grid-cols-2 gap-2 sm:contents">
         <Filtro rotulo="Origem" valor={origem} onChange={setOrigem} opcoes={opcoes("origem")} />
         <Filtro rotulo="Município" valor={municipio} onChange={setMunicipio} opcoes={opcoes("municipio")} />
         <Filtro rotulo="Criticidade" valor={criticidade} onChange={setCriticidade} opcoes={["Baixa", "Média", "Alta", "Emergencial"]} />
@@ -238,16 +273,18 @@ export function QuadroKanban() {
           Vencidas · {resumo.vencidas}
         </Chip>
         <Chip ativo={soPendentes} onClick={() => setSoPendentes(!soPendentes)} Icone={AlertTriangle} tom="warning">
-          Escalonamento pendente · {resumo.pendentes}
+          <span className="sm:hidden">A escalonar</span>
+          <span className="hidden sm:inline">Escalonamento pendente</span> · {resumo.pendentes}
         </Chip>
+        </div>
         {filtrosAtivos > 0 && (
           <Button variant="ghost" size="sm" onClick={limpar}>
             <X /> Limpar filtros ({filtrosAtivos})
           </Button>
         )}
-        <div className="ml-auto flex items-center gap-2">
+        <div className="flex w-full items-center justify-between gap-2 sm:ml-auto sm:w-auto">
           <Button variant="outline" size="sm" onClick={() => setPainel(!painel)} aria-pressed={painel}>
-            <Layers /> {painel ? "Ocultar hierarquia" : "Painel de hierarquia"}
+            <Layers /> {painel ? "Ocultar hierarquia" : celular ? "Hierarquia" : "Painel de hierarquia"}
           </Button>
           <div role="tablist" aria-label="Agrupar por" className="inline-flex rounded-md border border-input bg-card p-0.5 text-caption">
             {(
@@ -283,7 +320,8 @@ export function QuadroKanban() {
               Somente demandas abertas. Arraste para um nível acima para escalonar (exige justificativa) ou abaixo para devolver.
             </p>
           )}
-          <div className="flex gap-3 overflow-x-auto pb-3">
+          {celular && <p className="mb-2 text-caption text-muted-foreground">Deslize para o lado para ver as outras colunas. Toque no cartão para mover ou anexar fotos.</p>}
+          <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-3 sm:mx-0 sm:snap-none sm:px-0">
             {colunas.map((c) => (
               <section
                 key={c.id}
@@ -295,7 +333,7 @@ export function QuadroKanban() {
                 onDragLeave={() => setAlvo((a) => (a === c.id ? null : a))}
                 onDrop={() => soltar(c.id)}
                 className={cn(
-                  "flex min-w-[248px] flex-1 basis-0 flex-col rounded-lg bg-muted/70 transition-colors",
+                  "flex min-w-[min(84vw,300px)] flex-1 basis-0 snap-start flex-col rounded-lg bg-muted/70 transition-colors sm:min-w-[248px]",
                   alvo === c.id && arrastando && "bg-navy-50 ring-2 ring-navy-300",
                 )}
               >
@@ -326,6 +364,7 @@ export function QuadroKanban() {
                         setAlvo(null);
                       }}
                       onAbrir={() => setAberto(d.protocolo)}
+                      onVer={verEvidencia}
                     />
                   ))}
                   {c.itens.length === 0 && (
@@ -345,7 +384,25 @@ export function QuadroKanban() {
           </div>
       </div>
 
-      {detalhe && <Detalhe d={detalhe} onFechar={() => setAberto(null)} onAcao={setPendente} />}
+      {detalhe && (
+        <Detalhe
+          key={detalhe.protocolo}
+          d={detalhe}
+          agrupar={agrupar}
+          onFechar={() => setAberto(null)}
+          onAcao={setPendente}
+          onMover={(col) => moverPara(detalhe, col, agrupar)}
+          onVer={verEvidencia}
+        />
+      )}
+      {foto &&
+        (() => {
+          const d = demandas.find((x) => x.protocolo === foto.protocolo);
+          const itens = d?.evidencias ?? [];
+          return d && itens.length ? (
+            <VisualizadorEvidencia itens={itens} inicial={foto.id} titulo={d.protocolo} onFechar={() => setFoto(null)} />
+          ) : null;
+        })()}
       {pendente && <DialogoAcao p={pendente} onFechar={() => setPendente(null)} />}
     </div>
   );
@@ -425,13 +482,33 @@ function CartaoDemanda({
   onDragStart,
   onDragEnd,
   onAbrir,
+  onVer,
 }: {
   d: DemandaKanban;
   arrastando: boolean;
   onDragStart: () => void;
   onDragEnd: () => void;
   onAbrir: () => void;
+  onVer: VerEvidencia;
 }) {
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [lendo, setLendo] = useState(false);
+  const evid = d.evidencias ?? [];
+  const fotos = evid.filter((e) => e.tipo === "Foto" && e.miniatura);
+  const outros = evid.length - fotos.length;
+
+  async function anexar(files: FileList | null) {
+    if (!files?.length) return;
+    setLendo(true);
+    const { ok, recusados } = await lerArquivos(Array.from(files));
+    setLendo(false);
+    if (ok.length && !atualizarEvidencias(d, [...evid, ...ok])) {
+      setAviso("Espaço do navegador cheio");
+      return;
+    }
+    setAviso(recusados.length ? `Não anexado: ${recusados.join(", ")}` : null);
+  }
+
   const pct = consumo(d);
   const pend = escalonamentoPendente(d);
   const venc = vencida(d);
@@ -453,6 +530,33 @@ function CartaoDemanda({
         venc && "border-l-[3px] border-l-destructive",
       )}
     >
+      {fotos.length > 0 && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onVer(d, fotos[0]);
+          }}
+          onKeyDown={(e) => e.stopPropagation()}
+          className="group/foto relative -mx-3 -mt-3 mb-2.5 block w-[calc(100%+1.5rem)] overflow-hidden rounded-t-md bg-muted"
+          aria-label={`Ampliar foto de ${d.protocolo}`}
+          draggable={false}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={fotos[0].miniatura} alt={fotos[0].nome} draggable={false} className="h-32 w-full object-cover transition-transform group-hover/foto:scale-[1.03]" />
+          {fotos.length > 1 && (
+            <span className="absolute right-2 bottom-2 flex gap-1">
+              {fotos.slice(1, 3).map((f) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img key={f.id} src={f.miniatura} alt="" draggable={false} className="size-9 rounded border-2 border-card object-cover shadow" />
+              ))}
+              {fotos.length > 3 && (
+                <span className="grid size-9 place-items-center rounded border-2 border-card bg-foreground/75 text-[11px] font-semibold text-white">+{fotos.length - 3}</span>
+              )}
+            </span>
+          )}
+        </button>
+      )}
       <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
         <span className="font-medium text-navy-800 tabular">{d.protocolo}</span>
         <span className="rounded border bg-muted px-1 font-semibold text-foreground" title={`${d.nivel} – ${NOME_NIVEL[d.nivel]}`}>
@@ -465,6 +569,14 @@ function CartaoDemanda({
         <span className="truncate">
           {d.municipio} · {d.origem}
         </span>
+      </p>
+      <p
+        className="mt-1.5 flex items-center gap-1.5 text-caption"
+        title={`Responsável: ${d.responsavelOriginal}${d.responsavelAtual !== d.responsavelOriginal ? ` · com ${d.responsavelAtual} (${d.nivel})` : ""}`}
+      >
+        <span className="grid size-5 shrink-0 place-items-center rounded-full bg-navy-100 text-[9px] font-semibold text-navy-900">{iniciais(d.responsavelOriginal)}</span>
+        <span className="min-w-0 truncate font-medium text-foreground">{d.responsavelOriginal}</span>
+        {d.responsavelAtual !== d.responsavelOriginal && <span className="shrink-0 text-muted-foreground">· com {d.nivel}</span>}
       </p>
 
       <div className="mt-2.5 flex items-center gap-2">
@@ -489,22 +601,64 @@ function CartaoDemanda({
             <CheckCircle2 /> Resolvida no {d.resolvidaEm}
           </Badge>
         )}
-        <span className="ml-auto flex items-center gap-1 text-[11px] text-muted-foreground" title={`Prazo ${br(d.prazo)}`}>
+        <label
+          onClick={(e) => e.stopPropagation()}
+          onKeyDown={(e) => e.stopPropagation()}
+          className={cn(
+            "relative ml-auto flex h-6 cursor-pointer items-center gap-1 rounded px-1 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground focus-within:ring-2 focus-within:ring-ring/40",
+            evid.length > 0 && "font-medium text-navy-800",
+          )}
+          title={evid.length ? `${fotos.length} foto(s) e ${outros} arquivo(s). Clique para anexar mais.` : "Anexar foto ou evidência"}
+        >
+          {evid.length ? <Paperclip className="size-3.5" /> : <Camera className="size-3.5" />}
+          {lendo ? "…" : evid.length > 0 ? evid.length : <span className="sr-only">Anexar foto ou evidência</span>}
+          <input
+            type="file"
+            multiple
+            accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.eml,.msg"
+            className="sr-only"
+            onChange={(e) => {
+              anexar(e.target.files);
+              e.target.value = "";
+            }}
+          />
+        </label>
+        <span className="flex items-center gap-1 text-[11px] text-muted-foreground" title={`Prazo ${br(d.prazo)}`}>
           <Clock3 className="size-3" />
           {br(d.prazo).slice(0, 5)}
         </span>
-        <span
-          className="grid size-6 place-items-center rounded-full bg-navy-100 text-[10px] font-semibold text-navy-900"
-          title={`Responsável original: ${d.responsavelOriginal}${d.responsavelAtual !== d.responsavelOriginal ? ` · atual: ${d.responsavelAtual}` : ""}`}
-        >
-          {iniciais(d.responsavelOriginal)}
-        </span>
       </div>
+      {aviso && <p className="mt-1.5 text-[11px] text-destructive">{aviso}</p>}
     </article>
   );
 }
 
-function Detalhe({ d, onFechar, onAcao }: { d: DemandaKanban; onFechar: () => void; onAcao: (p: Pendente) => void }) {
+function Detalhe({
+  d,
+  agrupar,
+  onFechar,
+  onAcao,
+  onMover,
+  onVer,
+}: {
+  d: DemandaKanban;
+  agrupar: Agrupar;
+  onFechar: () => void;
+  onAcao: (p: Pendente) => void;
+  onMover: (coluna: string) => void;
+  onVer: VerEvidencia;
+}) {
+  const [editandoResp, setEditandoResp] = useState(false);
+  const [resp, setResp] = useState(d.responsavelOriginal);
+  const salvarResp = () => {
+    const nome = resp.trim();
+    setEditandoResp(false);
+    if (!nome || nome === d.responsavelOriginal) return setResp(d.responsavelOriginal);
+    registrar(d, `Responsável alterado de ${d.responsavelOriginal} para ${nome}`, {
+      responsavelOriginal: nome,
+      responsavelAtual: d.responsavelAtual === d.responsavelOriginal ? nome : d.responsavelAtual,
+    });
+  };
   const pct = consumo(d);
   const prox = proximoGatilho(d);
   const pend = escalonamentoPendente(d);
@@ -539,8 +693,41 @@ function Detalhe({ d, onFechar, onAcao }: { d: DemandaKanban; onFechar: () => vo
           <Campo t="Nível atual">
             {d.nivel} – {NOME_NIVEL[d.nivel]}
           </Campo>
-          <Campo t="Responsável original">{d.responsavelOriginal}</Campo>
-          <Campo t="Responsável atual">{d.responsavelAtual}</Campo>
+          <div>
+            <dt className="text-caption text-muted-foreground">Responsável</dt>
+            <dd className="mt-0.5 font-medium text-foreground">
+              {editandoResp ? (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    salvarResp();
+                  }}
+                >
+                  <input
+                    autoFocus
+                    value={resp}
+                    onChange={(e) => setResp(e.target.value)}
+                    onBlur={salvarResp}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") {
+                        e.stopPropagation();
+                        setResp(d.responsavelOriginal);
+                        setEditandoResp(false);
+                      }
+                    }}
+                    aria-label="Nome do responsável"
+                    className="h-8 w-full rounded-md border border-ring bg-card px-2 text-body outline-none ring-[3px] ring-ring/25"
+                  />
+                </form>
+              ) : (
+                <button onClick={() => setEditandoResp(true)} className="group -mx-1 flex items-center gap-1 rounded px-1 text-left hover:bg-muted" title="Editar responsável">
+                  {d.responsavelOriginal}
+                  <Pencil className="size-3 text-muted-foreground opacity-60 group-hover:opacity-100" />
+                </button>
+              )}
+            </dd>
+          </div>
+          <Campo t="Com quem está agora">{d.responsavelAtual}</Campo>
           <Campo t="Área executora">{d.areaExecutora}</Campo>
           <Campo t="Criticidade">{d.criticidade}</Campo>
           <div className="col-span-2">
@@ -587,6 +774,37 @@ function Detalhe({ d, onFechar, onAcao }: { d: DemandaKanban; onFechar: () => vo
           </div>
         )}
 
+        <div className="flex items-center gap-2 border-b px-5 py-3">
+          <span className="text-caption text-muted-foreground">Mover para</span>
+          <select
+            aria-label="Mover para"
+            value=""
+            onChange={(e) => e.target.value && onMover(e.target.value)}
+            className="h-8 min-w-0 flex-1 rounded-md border border-input bg-card px-2 text-body outline-none focus:border-ring"
+          >
+            <option value="">{agrupar === "etapa" ? ETAPAS.find((e) => e.id === d.etapa)!.titulo : `${d.nivel} – ${NOME_NIVEL[d.nivel]}`} (atual)</option>
+            {agrupar === "etapa"
+              ? ETAPAS.filter((e) => e.id !== d.etapa).map((e) => (
+                  <option key={e.id} value={e.id}>
+                    {e.titulo}
+                  </option>
+                ))
+              : ORDEM_NIVEL.filter((n) => n !== d.nivel).map((n) => (
+                  <option key={n} value={n}>
+                    {n} – {NOME_NIVEL[n]}
+                  </option>
+                ))}
+          </select>
+        </div>
+
+        <div className="border-b px-5 py-4">
+          <h3 className="mb-1 flex items-center gap-2 text-body font-semibold">
+            <Camera className="size-4 text-navy-700" /> Fotos e evidências
+          </h3>
+          <p className="mb-3 text-caption text-muted-foreground">A primeira foto aparece na capa do cartão. Toque para ampliar.</p>
+          <CampoEvidencias galeria className="" valor={d.evidencias ?? []} onChange={(v) => atualizarEvidencias(d, v)} onAbrir={(e) => onVer(d, e)} />
+        </div>
+
         <div className="px-5 py-4">
           <h3 className="mb-3 text-body font-semibold">Histórico</h3>
           <ol className="relative space-y-3 border-l border-border pl-4">
@@ -627,11 +845,14 @@ function DialogoAcao({ p, onFechar }: { p: Pendente; onFechar: () => void }) {
   const [solucao, setSolucao] = useState("");
   const [evidencia, setEvidencia] = useState(false);
   const [retorno, setRetorno] = useState(false);
-  const { d } = p;
+  // lê a versão atual (o usuário pode anexar evidência dentro do próprio diálogo)
+  const quadro = useQuadro();
+  const d = quadro.find((x) => x.protocolo === p.d.protocolo) ?? p.d;
+  const qtdEvid = d.evidencias?.length ?? 0;
 
   const titulo = p.tipo === "escalonar" ? `Escalonar para ${p.para} – ${NOME_NIVEL[p.para]}` : p.tipo === "solucao" ? "Registrar solução" : "Encerrar demanda";
   const valido =
-    p.tipo === "escalonar" ? motivo && intervencao.trim() : p.tipo === "solucao" ? solucao.trim() : evidencia && retorno && (d.resolvidaEm || solucao.trim());
+    p.tipo === "escalonar" ? motivo && intervencao.trim() : p.tipo === "solucao" ? solucao.trim() : evidencia && qtdEvid > 0 && retorno && (d.resolvidaEm || solucao.trim());
 
   const confirmar = () => {
     if (!valido) return;
@@ -664,7 +885,7 @@ function DialogoAcao({ p, onFechar }: { p: Pendente; onFechar: () => void }) {
           e.preventDefault();
           confirmar();
         }}
-        className="w-full max-w-lg rounded-lg bg-card shadow-xl"
+        className="max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-lg bg-card shadow-xl"
       >
         <div className="border-b px-5 py-4">
           <h2 className="text-[17px] font-semibold">{titulo}</h2>
@@ -706,9 +927,16 @@ function DialogoAcao({ p, onFechar }: { p: Pendente; onFechar: () => void }) {
           {p.tipo === "encerrar" && (
             <div className="space-y-2">
               <p className="text-caption text-muted-foreground">Nenhum encerramento sem evidência e retorno ao cliente.</p>
-              <label className="flex items-center gap-2 text-body">
-                <input type="checkbox" checked={evidencia} onChange={(e) => setEvidencia(e.target.checked)} className="size-4 accent-[var(--brand-navy-900)]" />
-                Evidência de execução anexada e validada
+              <CampoEvidencias galeria className="" valor={d.evidencias ?? []} onChange={(v) => atualizarEvidencias(d, v)} />
+              <label className={cn("flex items-center gap-2 text-body", qtdEvid === 0 && "text-muted-foreground")}>
+                <input
+                  type="checkbox"
+                  disabled={qtdEvid === 0}
+                  checked={evidencia && qtdEvid > 0}
+                  onChange={(e) => setEvidencia(e.target.checked)}
+                  className="size-4 accent-[var(--brand-navy-900)]"
+                />
+                {qtdEvid === 0 ? "Anexe ao menos uma evidência de execução" : `Evidência de execução validada (${qtdEvid} anexada${qtdEvid > 1 ? "s" : ""})`}
               </label>
               <label className="flex items-center gap-2 text-body">
                 <input type="checkbox" checked={retorno} onChange={(e) => setRetorno(e.target.checked)} className="size-4 accent-[var(--brand-navy-900)]" />

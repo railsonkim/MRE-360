@@ -171,7 +171,7 @@ export function PaginaBacklog({ dados }: { dados: DadosBacklog }) {
               <CardTitle>Backlog com obras</CardTitle>
               <CardDescription>Serviços pendentes por serviço · com obra × sem obra</CardDescription>
             </div>
-            <div className="flex gap-3 text-caption text-muted-foreground">
+            <div className="flex flex-wrap gap-3 text-caption text-muted-foreground">
               <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-navy-700" /> Com obra</span>
               <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-navy-300" /> Sem obra</span>
             </div>
@@ -181,7 +181,7 @@ export function PaginaBacklog({ dados }: { dados: DadosBacklog }) {
               {obrasPorServico.map((s) => (
                 <li
                   key={s.servico}
-                  className="group grid grid-cols-[16rem_1fr_auto] items-center gap-3 text-body"
+                  className="group grid grid-cols-[minmax(0,8rem)_1fr_auto] sm:grid-cols-[16rem_1fr_auto] items-center gap-3 text-body"
                   title={`${s.servico}: ${s.com} com obra · ${s.sem} sem obra`}
                 >
                   <span className="truncate text-muted-foreground group-hover:text-foreground">{s.servico}</span>
@@ -224,7 +224,7 @@ export function PaginaBacklog({ dados }: { dados: DadosBacklog }) {
                 </li>
               ))}
             </ul>
-            <div className="mt-4 flex gap-3 text-caption text-muted-foreground">
+            <div className="mt-4 flex flex-wrap gap-3 text-caption text-muted-foreground">
               <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-destructive" /> Fora do prazo</span>
               <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-navy-700" /> No prazo</span>
             </div>

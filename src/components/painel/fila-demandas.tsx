@@ -44,7 +44,7 @@ export function FilaDemandas() {
           <CardTitle>Fila de demandas</CardTitle>
           <CardDescription>Ordenada por consumo do prazo. Gatilhos de escalonamento em 30, 50, 65, 80 e 90%.</CardDescription>
         </div>
-        <label className="flex h-8 w-60 items-center gap-2 rounded-md border border-input bg-card px-2.5 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/25">
+        <label className="flex h-8 w-full items-center sm:w-60 gap-2 rounded-md border border-input bg-card px-2.5 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/25">
           <Search className="size-3.5 text-muted-foreground" />
           <input
             value={busca}
@@ -55,7 +55,7 @@ export function FilaDemandas() {
         </label>
       </CardHeader>
 
-      <div role="tablist" className="flex gap-4 border-b px-5">
+      <div role="tablist" className="flex gap-4 overflow-x-auto border-b px-5">
         {FILTROS.map((f) => (
           <button
             key={f}
@@ -63,7 +63,7 @@ export function FilaDemandas() {
             aria-selected={filtro === f}
             onClick={() => setFiltro(f)}
             className={cn(
-              "-mb-px flex h-10 items-center gap-1.5 border-b-2 text-body transition-colors",
+              "-mb-px flex h-10 shrink-0 items-center whitespace-nowrap gap-1.5 border-b-2 text-body transition-colors",
               filtro === f ? "border-navy-900 font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
             )}
           >
