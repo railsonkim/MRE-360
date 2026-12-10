@@ -61,10 +61,31 @@ Dados fixos: `src/data/municipios-pa.json` (144 municípios, IBGE 2022) e `src/d
 
 Para adicionar outros componentes shadcn: `npx shadcn@latest add <componente>` (o `components.json` já está configurado).
 
+## Login (Supabase)
+
+Todas as páginas exigem login com e-mail e senha (Supabase Auth, plano gratuito). O `src/proxy.ts` renova a sessão e manda para `/login` quem não estiver logado; o botão **Sair** fica no rodapé do menu lateral (e no topo, em telas pequenas). Cada usuário tem um perfil na tabela `profiles` com o nível **N1 a N6** (padrão N1), para uso no Kanban.
+
+**Sem as variáveis do Supabase o site continua abrindo** em "modo demonstração" (aviso no menu e na tela de login), útil para previews.
+
+### Passo a passo (uma vez)
+
+1. **Criar o projeto**: https://supabase.com/dashboard → *New project* (plano Free, região *South America (São Paulo)*). Guarde a senha do banco.
+2. **Rodar o SQL**: *SQL Editor* → *New query* → cole o conteúdo de `supabase/migrations/20261210_perfis.sql` → *Run*. Isso cria a tabela `profiles`, o gatilho que cria o perfil N1 de cada novo usuário e as regras de segurança (RLS).
+3. **Fechar o cadastro público**: *Authentication* → *Sign In / Providers* → desligue **Allow new users to sign up**. Assim só entra quem o administrador cadastrar.
+4. **Cadastrar usuários**: *Authentication* → *Users* → *Add user* → *Create new user* (e-mail + senha, marque *Auto Confirm User*). Passe a senha à pessoa por um canal seguro. (Convite por e-mail ainda não é suportado pela tela de login.)
+5. **Definir o nível**: *Table Editor* → `profiles` → edite a coluna `nivel` (N1 a N6). Por SQL: `update public.profiles set nivel = 'N4' where email = 'pessoa@...';`
+6. **Chaves na Vercel**: no Supabase, *Project Settings* → *API Keys*: copie a **Project URL** e a chave **anon / publishable**. Na Vercel, projeto → *Settings* → *Environment Variables*, crie para *Production* e *Preview*:
+   - `NEXT_PUBLIC_SUPABASE_URL` = `https://xxxx.supabase.co`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY` = a chave anon (ou `sb_publishable_...`)
+   
+   Depois faça *Redeploy*. Nunca use a chave `service_role`/`secret` no site e não commite chaves no repositório.
+
+Para rodar localmente com login, crie `.env.local` com as duas variáveis (o arquivo já é ignorado pelo git).
+
 ## Deploy na Vercel
 
 1. Acesse https://vercel.com/new e importe este repositório do GitHub.
-2. Framework: **Next.js** (detectado automaticamente). Não há variáveis de ambiente.
+2. Framework: **Next.js** (detectado automaticamente). Variáveis: veja "Login (Supabase)" e "Dados do Snowflake".
 3. Clique em **Deploy**. Cada push na `main` gera um novo deploy.
 
 

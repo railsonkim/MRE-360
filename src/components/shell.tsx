@@ -25,6 +25,7 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
+import { SairCompacto, UsuarioSessao } from "@/components/auth/usuario-sessao";
 import { cn } from "@/lib/utils";
 
 type Item = { rotulo: string; icone: LucideIcon; href: string; contador?: number };
@@ -155,15 +156,7 @@ function MenuLateral() {
           ))}
         </nav>
         <div className={cn("border-t border-white/10", recolhido ? "flex justify-center py-3" : "p-3")}>
-          <div className={cn("flex items-center gap-2.5 rounded-md", !recolhido && "px-2 py-1.5")} title="Frederico Nolasco · Gerente">
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white/12 text-caption font-semibold text-white">FN</span>
-            {!recolhido && (
-              <span className="min-w-0 leading-tight">
-                <span className="block truncate text-body font-medium text-white">Frederico Nolasco</span>
-                <span className="block text-[11px] whitespace-nowrap text-white/55">Gerente · Regional Sul</span>
-              </span>
-            )}
-          </div>
+          <UsuarioSessao recolhido={recolhido} />
         </div>
       </div>
     </aside>
@@ -215,6 +208,7 @@ function BarraSuperior({ trilha }: { trilha: string[] }) {
           <button className="grid size-9 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Ajuda">
             <CircleHelp className="size-4.5" />
           </button>
+          <SairCompacto className="lg:hidden" />
         </div>
       </div>
       {/* Navegação compacta (telas pequenas) */}
