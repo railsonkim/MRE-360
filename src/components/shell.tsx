@@ -14,6 +14,7 @@ import {
   CircleHelp,
   FileText,
   Flame,
+  Kanban,
   LayoutDashboard,
   ListChecks,
   PanelLeftClose,
@@ -34,6 +35,7 @@ const GRUPOS: { titulo: string; itens: Item[] }[] = [
     itens: [
       { rotulo: "Painel gerencial", icone: LayoutDashboard, href: "/" },
       { rotulo: "Nova demanda", icone: PlusCircle, href: "/nova-demanda" },
+      { rotulo: "Kanban de demandas", icone: Kanban, href: "/kanban" },
       { rotulo: "Minhas demandas", icone: ListChecks, href: "#minhas", contador: 4 },
       { rotulo: "Demandas da equipe", icone: Users, href: "#equipe" },
       { rotulo: "Notas e prazos", icone: CalendarClock, href: "/notas-e-prazos" },
