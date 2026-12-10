@@ -3,9 +3,10 @@
 // Quadro Kanban de demandas (Regional Sul). Estado guardado no navegador (localStorage)
 // enquanto não há backend. Regras: Fluxo de Governança de Demandas e Especificação Funcional.
 import { useSyncExternalStore } from "react";
+import { apagarArquivo } from "@/lib/arquivos";
 import { NIVEIS, type Nivel } from "@/lib/data";
 import type { Criticidade } from "@/lib/radar";
-import type { DemandaCadastrada } from "@/lib/store-demandas";
+import type { DemandaCadastrada, Evidencia } from "@/lib/store-demandas";
 
 /** Etapas do ciclo da demanda (colunas do quadro). */
 export const ETAPAS = [
@@ -38,6 +39,8 @@ export type DemandaKanban = {
   responsavelAtual: string;
   areaExecutora: string;
   proximaAcao?: string;
+  /** fotos e arquivos anexados (miniatura aqui; arquivo inteiro no IndexedDB) */
+  evidencias?: Evidencia[];
   historico: Evento[];
 };
 
@@ -162,6 +165,7 @@ export function daCadastrada(d: DemandaCadastrada): DemandaKanban {
     responsavelOriginal: d.responsavel,
     responsavelAtual: d.responsavel,
     areaExecutora: d.areaExecutora,
+    evidencias: d.evidencias,
     historico: [{ data: d.criadoEm.slice(0, 10), texto: "Cadastro da demanda", autor: d.responsavel }],
   };
 }
@@ -185,10 +189,16 @@ function ler(): DemandaKanban[] {
   return cache;
 }
 
+/** Grava no navegador. Devolve false se o localStorage estiver cheio (nada é alterado). */
 function gravar(lista: DemandaKanban[]) {
+  try {
+    localStorage.setItem(CHAVE, JSON.stringify(lista));
+  } catch {
+    return false;
+  }
   cache = lista;
-  localStorage.setItem(CHAVE, JSON.stringify(lista));
   ouvintes.forEach((o) => o());
+  return true;
 }
 
 export function useQuadro() {
@@ -205,9 +215,14 @@ export function useQuadro() {
 export function salvarDemanda(d: DemandaKanban) {
   const lista = ler();
   const existe = lista.some((x) => x.protocolo === d.protocolo);
-  gravar(existe ? lista.map((x) => (x.protocolo === d.protocolo ? d : x)) : [d, ...lista]);
+  return gravar(existe ? lista.map((x) => (x.protocolo === d.protocolo ? d : x)) : [d, ...lista]);
 }
 
 export function restaurarExemplo() {
-  gravar(EXEMPLO);
+  // apaga os arquivos anexados no quadro (preserva os que ainda pertencem a um cadastro de "Nova demanda")
+  const cadastros = localStorage.getItem("mre360:demandas") ?? "";
+  const ids = ler()
+    .flatMap((d) => (d.evidencias ?? []).map((e) => e.id))
+    .filter((id) => !cadastros.includes(id));
+  if (gravar(EXEMPLO)) ids.forEach(apagarArquivo);
 }

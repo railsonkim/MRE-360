@@ -102,12 +102,13 @@ export function AnaliseFechados({ servico, dados }: { servico: string; dados: Da
               <CardTitle>Evolução mensal</CardTitle>
               <CardDescription>Serviços fechados no prazo e fora do prazo</CardDescription>
             </div>
-            <div className="flex gap-3 text-caption text-muted-foreground">
+            <div className="flex flex-wrap gap-3 text-caption text-muted-foreground">
               <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-navy-700" /> No prazo</span>
               <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-destructive" /> Fora do prazo</span>
             </div>
           </CardHeader>
           <CardContent>
+            <div className="overflow-x-auto"><div className="min-w-[520px]">
             <div className="flex h-56 items-end gap-4 border-b pb-px">
               {porMes.map((m) => (
                 <div key={m.chave} className="group flex h-full flex-1 flex-col items-center justify-end gap-1" title={`${rotuloMes(m.chave)}: ${fmt(m.total)} fechados · ${fmt(m.fora)} fora do prazo (${fmtPct(m.pct)})`}>
@@ -126,6 +127,7 @@ export function AnaliseFechados({ servico, dados }: { servico: string; dados: Da
                 </span>
               ))}
             </div>
+            </div></div>
             <p className="mt-3 text-caption text-muted-foreground">Rótulo acima de cada coluna: percentual fora do prazo no mês.</p>
           </CardContent>
         </Card>

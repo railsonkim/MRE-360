@@ -288,7 +288,7 @@ export default function PainelGerencial() {
               return (
                 <li
                   key={m.indicador}
-                  className="grid grid-cols-[1fr_8rem_4rem_6rem] items-center gap-4 py-2.5 text-body"
+                  className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-1.5 py-2.5 text-body sm:grid-cols-[1fr_8rem_4rem_6rem] sm:gap-4"
                 >
                   <span className="text-foreground">{m.indicador}</span>
                   <Progress
@@ -299,6 +299,7 @@ export default function PainelGerencial() {
                     }
                     marker={m.sentido === "min" ? m.meta : 50}
                     tone={ok ? "success" : "warning"}
+                    className="col-span-3 row-start-2 sm:col-span-1 sm:row-start-auto"
                   />
                   <span className="text-right font-medium tabular">
                     {fmt(m.realizado)}%

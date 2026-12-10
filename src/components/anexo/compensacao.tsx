@@ -89,12 +89,13 @@ export function PaginaCompensacao({ fechados }: { fechados: DadosFechados }) {
               <CardTitle>Valor compensado por competência</CardTitle>
               <CardDescription>{servico ? servico : "Barras: valor compensado · traço: meta do mês (teto)"}</CardDescription>
             </div>
-            <div className="flex gap-3 text-caption text-muted-foreground">
+            <div className="flex flex-wrap gap-3 text-caption text-muted-foreground">
               <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-navy-700" /> Compensado</span>
               {!servico && <span className="flex items-center gap-1.5"><span className="h-0.5 w-3 bg-foreground" /> Meta</span>}
             </div>
           </CardHeader>
           <CardContent>
+            <div className="overflow-x-auto"><div className="min-w-[520px]">
             <div className="flex h-56 items-end gap-2 border-b pb-px">
               {porMes.map((m) => {
                 const mt = meta.get(m.chave) ?? 0;
@@ -121,6 +122,7 @@ export function PaginaCompensacao({ fechados }: { fechados: DadosFechados }) {
                 </span>
               ))}
             </div>
+            </div></div>
             {!servico && <p className="mt-3 text-caption text-muted-foreground">Barras em vermelho: competência acima da meta.</p>}
           </CardContent>
         </Card>

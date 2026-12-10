@@ -11,8 +11,13 @@ export type Evidencia = {
   tipo: TipoEvidencia;
   nome: string;
   tamanho: number;
-  /** miniatura JPEG reduzida (fotos) */
+  /** miniatura JPEG reduzida (fotos), guardada no localStorage */
   miniatura?: string;
+  /** arquivo inteiro guardado no IndexedDB do navegador (ver lib/arquivos.ts) */
+  guardado?: boolean;
+  /** data e hora do anexo (ISO) */
+  data?: string;
+  autor?: string;
   /** cabeçalhos lidos de arquivos .eml */
   email?: { de?: string; assunto?: string; data?: string };
 };
