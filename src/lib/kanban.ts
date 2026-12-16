@@ -113,18 +113,38 @@ const SEMENTES: Semente[] = [
   ["MRE-2026-00467", "Aferição de medidor contestada", "Reclame Aqui", "Dom Eliseu", "Baixa", "2026-11-15", "2026-12-12", "encerrada", "N1", "Marcos Dias", "Comercial", "N1"],
 ];
 
-function historicoInicial(s: Semente): Evento[] {
-  const [, , , , , receb, , , nivel, resp] = s;
+// Motivo e pedido de intervenção de exemplo para cada escalonamento (mesmo formato gravado pelo quadro).
+const MOTIVOS_EXEMPLO = ["Falta de autonomia", "Impedimento", "Descumprimento de prazo", "Incapacidade de resolução no nível", "Aumento da criticidade"];
+const PEDIDO_EXEMPLO: Record<Nivel, string> = {
+  N1: "",
+  N2: "Remover o impedimento junto à área executora",
+  N3: "Mobilizar a área executora e definir data de execução",
+  N4: "Priorizar equipe e recursos para a execução",
+  N5: "Deliberar a prioridade com as demais superintendências",
+  N6: "Definir solução estrutural (obra ou investimento)",
+};
+
+function historicoInicial(s: Semente, idx: number): Evento[] {
+  const [, , , , , receb, prazo, , nivel, resp] = s;
   const ev: Evento[] = [{ data: receb, texto: "Cadastro e acionamento da área executora", autor: resp }];
+  const total = (data(prazo).getTime() - data(receb).getTime()) / DIA;
   const i = ORDEM_NIVEL.indexOf(nivel);
   for (let k = 1; k <= i; k++) {
     const n = NIVEIS[k];
-    ev.push({ data: receb, texto: `Escalonamento ${n.id} – ${n.titulo}`, autor: resp });
+    // escalonado no gatilho da régua; parte dos exemplos sobe com 1–2 dias de atraso
+    const atraso = k === i && idx % 3 === 0 ? 2 : k === i && idx % 3 === 1 ? 1 : 0;
+    const dia = new Date(data(receb).getTime() + (Math.round((n.gatilho / 100) * total) + atraso) * DIA).toISOString().slice(0, 10);
+    const motivo = MOTIVOS_EXEMPLO[(idx + k) % MOTIVOS_EXEMPLO.length];
+    ev.push({
+      data: dia,
+      texto: `Escalonamento ${n.id} – ${n.titulo}: ${motivo}. Intervenção: ${PEDIDO_EXEMPLO[n.id]}`,
+      autor: k === 1 ? resp : RESPONSAVEL_NIVEL[NIVEIS[k - 1].id],
+    });
   }
   return ev;
 }
 
-export const EXEMPLO: DemandaKanban[] = SEMENTES.map((s) => {
+export const EXEMPLO: DemandaKanban[] = SEMENTES.map((s, idx) => {
   const [protocolo, assunto, origem, municipio, criticidade, recebimento, prazo, etapa, nivel, resp, area, resolvidaEm] = s;
   return {
     protocolo,
@@ -145,7 +165,7 @@ export const EXEMPLO: DemandaKanban[] = SEMENTES.map((s) => {
     responsavelOriginal: resp,
     responsavelAtual: nivel === "N1" ? resp : RESPONSAVEL_NIVEL[nivel],
     areaExecutora: area,
-    historico: historicoInicial(s),
+    historico: historicoInicial(s, idx),
   };
 });
 
