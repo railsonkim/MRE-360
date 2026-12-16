@@ -26,6 +26,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { SairCompacto, UsuarioSessao } from "@/components/auth/usuario-sessao";
+import { useContadorEscalonamentos } from "@/lib/escalonamentos";
 import { cn } from "@/lib/utils";
 
 type Item = { rotulo: string; icone: LucideIcon; href: string; contador?: number; externo?: boolean };
@@ -50,7 +51,7 @@ const GRUPOS: { titulo: string; itens: Item[] }[] = [
       { rotulo: "Minhas demandas", icone: ListChecks, href: "#minhas", contador: 4 },
       { rotulo: "Demandas da equipe", icone: Users, href: "#equipe" },
       { rotulo: "Notas e prazos", icone: ExternalLink, href: URL_ACOMPANHAMENTO_NOTAS, externo: true },
-      { rotulo: "Escalonamentos", icone: ArrowRightLeft, href: "#escalonamentos", contador: 12 },
+      { rotulo: "Escalonamentos", icone: ArrowRightLeft, href: "/escalonamentos" },
     ],
   },
   {
@@ -105,6 +106,8 @@ function MarcaMRE({ recolhido }: { recolhido: boolean }) {
 function MenuLateral() {
   const pathname = usePathname();
   const recolhido = useMenuRecolhido();
+  // contador ao vivo: demandas na fila de escalonamentos (estado do Kanban neste navegador)
+  const escalonamentos = useContadorEscalonamentos();
   return (
     <aside
       className={cn(
@@ -126,7 +129,8 @@ function MenuLateral() {
               )}
               <ul className="space-y-0.5">
                 {g.itens.map((item) => {
-                  const { rotulo, icone: Icone, href, contador, externo } = item;
+                  const { rotulo, icone: Icone, href, externo } = item;
+                  const contador = href === "/escalonamentos" ? escalonamentos || undefined : item.contador;
                   const ativo = pathname === href;
                   return (
                     <li key={rotulo} className="group/item relative">

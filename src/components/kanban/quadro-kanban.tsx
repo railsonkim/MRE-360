@@ -163,7 +163,10 @@ export function QuadroKanban() {
   const [arrastando, setArrastando] = useState<string | null>(null);
   const [alvo, setAlvo] = useState<string | null>(null);
   const [pendente, setPendente] = useState<Pendente | null>(null);
-  const [aberto, setAberto] = useState<string | null>(null);
+  // /kanban?demanda=MRE-… abre o detalhe da demanda (link vindo da página de Escalonamentos)
+  const [aberto, setAberto] = useState<string | null>(() =>
+    typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("demanda"),
+  );
   const [painelEscolhido, setPainel] = useState<boolean | null>(null);
   const celular = useSyncExternalStore(
     (cb) => {
