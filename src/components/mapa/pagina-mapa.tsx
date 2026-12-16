@@ -142,8 +142,10 @@ export function PaginaMapaCalor({ snowflake }: { snowflake: SinaisSnowflake }) {
         })}
       </section>
 
+      {/* Mapa e Top 15 lado a lado em partes iguais. O mapa ocupava 2/3 da largura e 560px
+          de altura; a pedido do usuário ficou com cerca de metade da área e o Top 15 cresceu. */}
       <section className="grid items-start gap-4 xl:grid-cols-12">
-        <Card className="xl:col-span-8">
+        <Card className="xl:col-span-6">
           <CardHeader className="flex-wrap border-b pb-4">
             <div>
               <CardTitle>Regional {REGIONAL_NOME} · índice de risco por município</CardTitle>
@@ -168,7 +170,7 @@ export function PaginaMapaCalor({ snowflake }: { snowflake: SinaisSnowflake }) {
               ))}
             </div>
           </CardHeader>
-          <div className="relative z-0 h-[560px]">
+          <div className="relative z-0 h-[420px]">
             <MapaLeaflet riscos={riscos} selecionado={municipioSel} onSelecionar={(m) => setSel(m.chave)} />
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t px-5 py-3 text-caption text-muted-foreground">
@@ -183,7 +185,7 @@ export function PaginaMapaCalor({ snowflake }: { snowflake: SinaisSnowflake }) {
 
         {/* Coluna lateral só fica fixa se couber na janela; em tela baixa (notebook, zoom 150%)
             ela rola junto com a página, senão o fim dela ficava escondido. */}
-        <div className="space-y-4 xl:top-20 xl:col-span-4 xl:[@media(min-height:820px)]:sticky">
+        <div className="space-y-4 xl:top-20 xl:col-span-6 xl:[@media(min-height:820px)]:sticky">
           {municipioSel && (
             <Card>
               <CardHeader className="border-b pb-4">
@@ -243,13 +245,13 @@ export function PaginaMapaCalor({ snowflake }: { snowflake: SinaisSnowflake }) {
                     <button
                       type="button"
                       onClick={() => setSel(r.municipio.chave)}
-                      className={cn("flex h-10 w-full items-center gap-2.5 px-5 text-left text-body hover:bg-muted/60", sel === r.municipio.chave && "bg-navy-50")}
+                      className={cn("flex h-12 w-full items-center gap-3 px-5 text-left text-title hover:bg-muted/60", sel === r.municipio.chave && "bg-navy-50")}
                     >
-                      <span className="w-5 text-caption text-subtle-foreground tabular">{i + 1}</span>
-                      <Icone className="size-3.5" style={{ color: COR_NIVEL[r.nivel] }} aria-label={r.nivel} />
+                      <span className="w-6 text-body text-subtle-foreground tabular">{i + 1}</span>
+                      <Icone className="size-4" style={{ color: COR_NIVEL[r.nivel] }} aria-label={r.nivel} />
                       <span className="flex-1 truncate">{r.municipio.nome}</span>
-                      <span className="text-caption text-muted-foreground tabular">{r.sinais} sinais</span>
-                      <span className="w-8 text-right font-medium tabular">{r.indice}</span>
+                      <span className="text-body text-muted-foreground tabular">{r.sinais} sinais</span>
+                      <span className="w-10 text-right text-title font-semibold tabular">{r.indice}</span>
                     </button>
                   </li>
                 );
