@@ -12,6 +12,7 @@ import {
   CircleDot,
   Clock3,
   Columns3,
+  ImageOff,
   Inbox,
   Layers,
   MapPin,
@@ -525,12 +526,13 @@ function CartaoDemanda({
       onKeyDown={(e) => e.key === "Enter" && onAbrir()}
       tabIndex={0}
       className={cn(
-        "cursor-grab rounded-md border bg-card p-3 shadow-card transition-[box-shadow,opacity] outline-none hover:border-navy-300 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring/40 active:cursor-grabbing",
+        // Altura fixa: todo cartão tem a mesma área de foto, 2 linhas de assunto e 1 linha de selos.
+        "relative flex h-[312px] shrink-0 cursor-grab flex-col [&>*]:shrink-0 overflow-hidden rounded-md border bg-card p-3 shadow-card transition-[box-shadow,opacity] outline-none hover:border-navy-300 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring/40 active:cursor-grabbing",
         arrastando && "opacity-40",
         venc && "border-l-[3px] border-l-destructive",
       )}
     >
-      {fotos.length > 0 && (
+      {fotos.length > 0 ? (
         <button
           type="button"
           onClick={(e) => {
@@ -538,12 +540,12 @@ function CartaoDemanda({
             onVer(d, fotos[0]);
           }}
           onKeyDown={(e) => e.stopPropagation()}
-          className="group/foto relative -mx-3 -mt-3 mb-2.5 block w-[calc(100%+1.5rem)] overflow-hidden rounded-t-md bg-muted"
+          className="group/foto relative -mx-3 -mt-3 mb-2.5 block h-28 w-[calc(100%+1.5rem)] shrink-0 overflow-hidden rounded-t-md bg-muted"
           aria-label={`Ampliar foto de ${d.protocolo}`}
           draggable={false}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={fotos[0].miniatura} alt={fotos[0].nome} draggable={false} className="h-32 w-full object-cover transition-transform group-hover/foto:scale-[1.03]" />
+          <img src={fotos[0].miniatura} alt={fotos[0].nome} draggable={false} className="h-full w-full object-cover transition-transform group-hover/foto:scale-[1.03]" />
           {fotos.length > 1 && (
             <span className="absolute right-2 bottom-2 flex gap-1">
               {fotos.slice(1, 3).map((f) => (
@@ -556,6 +558,11 @@ function CartaoDemanda({
             </span>
           )}
         </button>
+      ) : (
+        <div className="-mx-3 -mt-3 mb-2.5 flex h-28 w-[calc(100%+1.5rem)] shrink-0 flex-col items-center justify-center gap-1 rounded-t-md border-b border-dashed bg-muted/60 text-[11px] text-subtle-foreground">
+          <ImageOff className="size-5" />
+          Sem foto
+        </div>
       )}
       <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
         <span className="font-medium text-navy-800 tabular">{d.protocolo}</span>
@@ -563,9 +570,11 @@ function CartaoDemanda({
           {d.nivel}
         </span>
       </div>
-      <p className="mt-1 line-clamp-2 text-body font-medium text-foreground">{d.assunto}</p>
-      <p className="mt-1 flex items-center gap-1 text-caption text-muted-foreground">
-        <MapPin className="size-3" />
+      <p className="mt-1 line-clamp-2 h-[2lh] text-body font-medium text-foreground" title={d.assunto}>
+        {d.assunto}
+      </p>
+      <p className="mt-1 flex items-center gap-1 text-caption text-muted-foreground" title={`${d.municipio} · ${d.origem}`}>
+        <MapPin className="size-3 shrink-0" />
         <span className="truncate">
           {d.municipio} · {d.origem}
         </span>
@@ -582,30 +591,34 @@ function CartaoDemanda({
       <div className="mt-2.5 flex items-center gap-2">
         <Progress value={pct} tone={tomPrazo(pct, d)} className="flex-1" marker={aberta(d) ? proximoGatilho(d)?.gatilho : undefined} />
         <span className="w-9 text-right text-[11px] font-medium tabular">{Math.min(pct, 999)}%</span>
+        <span className="flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground" title={`Prazo ${br(d.prazo)}`}>
+          <Clock3 className="size-3" />
+          {br(d.prazo).slice(0, 5)}
+        </span>
       </div>
 
-      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+      <div className="mt-auto flex min-w-0 flex-nowrap items-center gap-1.5 pt-2.5">
         <Badge variant={TOM_CRITICIDADE[d.criticidade]}>{d.criticidade}</Badge>
         {venc && (
-          <Badge variant="destructive">
-            <AlertOctagon /> Vencida
+          <Badge variant="destructive" className="min-w-0 shrink overflow-hidden [&>svg]:shrink-0" title="Vencida">
+            <AlertOctagon /> <span className="truncate">Vencida</span>
           </Badge>
         )}
         {pend && !venc && (
-          <Badge variant="warning" title={`A régua pede ${pend} – ${NOME_NIVEL[pend]}`}>
-            <AlertTriangle /> Escalonar p/ {pend}
+          <Badge variant="warning" className="min-w-0 shrink overflow-hidden [&>svg]:shrink-0" title={`A régua pede ${pend} – ${NOME_NIVEL[pend]}`}>
+            <AlertTriangle /> <span className="truncate">Escalonar {pend}</span>
           </Badge>
         )}
         {d.resolvidaEm && (
-          <Badge variant="success">
-            <CheckCircle2 /> Resolvida no {d.resolvidaEm}
+          <Badge variant="success" className="min-w-0 shrink overflow-hidden [&>svg]:shrink-0" title={`Resolvida no ${d.resolvidaEm}`}>
+            <CheckCircle2 /> <span className="truncate">Resolvida {d.resolvidaEm}</span>
           </Badge>
         )}
         <label
           onClick={(e) => e.stopPropagation()}
           onKeyDown={(e) => e.stopPropagation()}
           className={cn(
-            "relative ml-auto flex h-6 cursor-pointer items-center gap-1 rounded px-1 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground focus-within:ring-2 focus-within:ring-ring/40",
+            "relative ml-auto flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded px-1 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground focus-within:ring-2 focus-within:ring-ring/40",
             evid.length > 0 && "font-medium text-navy-800",
           )}
           title={evid.length ? `${fotos.length} foto(s) e ${outros} arquivo(s). Clique para anexar mais.` : "Anexar foto ou evidência"}
@@ -623,12 +636,12 @@ function CartaoDemanda({
             }}
           />
         </label>
-        <span className="flex items-center gap-1 text-[11px] text-muted-foreground" title={`Prazo ${br(d.prazo)}`}>
-          <Clock3 className="size-3" />
-          {br(d.prazo).slice(0, 5)}
-        </span>
       </div>
-      {aviso && <p className="mt-1.5 text-[11px] text-destructive">{aviso}</p>}
+      {aviso && (
+        <p className="absolute inset-x-0 top-[5.5rem] truncate border-y border-destructive-border bg-destructive-bg px-3 py-0.5 text-[11px] text-destructive" title={aviso}>
+          {aviso}
+        </p>
+      )}
     </article>
   );
 }
