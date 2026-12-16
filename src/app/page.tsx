@@ -26,6 +26,7 @@ import {
   ResolucaoPorNivel,
   SituacaoDemandas,
 } from "@/components/painel/charts";
+import { ExtrairPainel } from "@/components/painel/extrair-painel";
 import { FilaDemandas } from "@/components/painel/fila-demandas";
 import { Filtros } from "@/components/painel/filtros";
 import { AppShell, CabecalhoPagina } from "@/components/shell";
@@ -84,6 +85,7 @@ export default function PainelGerencial() {
         acoes={
           <>
             <Filtros />
+            <ExtrairPainel />
             <Link href="/nova-demanda" className={buttonVariants()}>
               <Plus /> Nova demanda
             </Link>

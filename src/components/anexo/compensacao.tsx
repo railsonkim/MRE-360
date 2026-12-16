@@ -8,8 +8,10 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select } from "@/components/ui/input";
 import { CabecalhoPagina } from "@/components/shell";
-import { REGIONAL_NOME } from "@/lib/radar";
 import type { DadosFechados } from "@/lib/tipos-snowflake";
+import { ExtrairBase } from "@/components/extrair-base";
+import { base } from "@/lib/exportar";
+import { MUNICIPIO_POR_CHAVE, REGIONAL_NOME } from "@/lib/radar";
 import { AnaliseFechados, servicosFechados } from "./dashboard-anexo";
 import { fmtBRL, fmtPct, Indicador, ListaBarras, rotuloMes, soma, TituloSecao } from "./kit";
 
@@ -42,6 +44,34 @@ export function PaginaCompensacao({ fechados }: { fechados: DadosFechados }) {
                 <option key={s}>{s}</option>
               ))}
             </Select>
+            <ExtrairBase
+              bases={() => [
+                base("Valor compensado", "anexo-iv-compensacao", linhas, [
+                  { titulo: "Competência", valor: (l) => rotuloMes(l.competencia) },
+                  { titulo: "Serviço", valor: (l) => l.servico },
+                  { titulo: "Característica", valor: (l) => l.caracteristica },
+                  { titulo: "Área", valor: (l) => l.area },
+                  { titulo: "Valor compensado (R$)", valor: (l) => l.valor },
+                ]),
+                base("Compensado × meta por mês", "anexo-iv-compensacao-meta", porMes, [
+                  { titulo: "Competência", valor: (m) => rotuloMes(m.chave) },
+                  { titulo: "Valor compensado (R$)", valor: (m) => m.valor },
+                  { titulo: "Meta do mês (R$)", valor: (m) => (servico ? null : meta.get(m.chave)) },
+                ]),
+                base(
+                  "Serviços fechados e prazo",
+                  "anexo-iv-fechados",
+                  fechados.linhas.filter((l) => MUNICIPIO_POR_CHAVE.has(l.municipio) && (!servico || l.servico === servico)),
+                  [
+                    { titulo: "Mês", valor: (l) => rotuloMes(l.mes) },
+                    { titulo: "Município", valor: (l) => MUNICIPIO_POR_CHAVE.get(l.municipio)?.nome ?? l.municipio },
+                    { titulo: "Serviço", valor: (l) => l.servico },
+                    { titulo: "Fechados", valor: (l) => l.total },
+                    { titulo: "Fora do prazo", valor: (l) => l.foraPrazo },
+                  ],
+                ),
+              ]}
+            />
           </>
         }
       />

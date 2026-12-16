@@ -9,7 +9,9 @@ import { Select } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { CabecalhoPagina } from "@/components/shell";
 import { MUNICIPIO_POR_CHAVE, REGIONAL_NOME } from "@/lib/radar";
-import type { DadosBacklog } from "@/lib/tipos-snowflake";
+import type { DadosBacklog, LinhaBacklog } from "@/lib/tipos-snowflake";
+import { ExtrairBase } from "@/components/extrair-base";
+import { base as criarBase } from "@/lib/exportar";
 import { fmt, fmtBRL, fmtPct, Indicador, ListaBarras, soma } from "./kit";
 
 type Linha = {
@@ -103,6 +105,28 @@ export function PaginaBacklog({ dados }: { dados: DadosBacklog }) {
                 <option key={s}>{s}</option>
               ))}
             </Select>
+            <ExtrairBase
+              bases={() => [
+                criarBase("Backlog do Anexo IV", "anexo-iv-backlog", linhas as unknown as LinhaBacklog[], [
+                  { titulo: "Nota", valor: (l) => l.nota },
+                  { titulo: "Município", valor: (l) => nomeMunicipio(l.municipio) },
+                  { titulo: "Serviço", valor: (l) => l.servico },
+                  { titulo: "Grupo", valor: (l) => l.grupo },
+                  { titulo: "Status CCS", valor: (l) => l.statusCcs },
+                  { titulo: "Gerência", valor: (l) => l.gerencia },
+                  { titulo: "Obra", valor: (l) => l.obra },
+                  { titulo: "Manutenção", valor: (l) => l.manutencao },
+                  { titulo: "Medida pendente", valor: (l) => l.medida },
+                  { titulo: "Carteira", valor: (l) => l.carteira },
+                  { titulo: "Giro", valor: (l) => l.giro },
+                  { titulo: "Abertura", valor: (l) => l.abertura },
+                  { titulo: "Prazo", valor: (l) => l.prazo },
+                  { titulo: "Fora do prazo", valor: (l) => l.foraPrazo },
+                  { titulo: "Dias de atraso", valor: (l) => l.diasAtraso },
+                  { titulo: "Valor da multa (R$)", valor: (l) => l.valorMulta },
+                ]),
+              ]}
+            />
           </>
         }
       />

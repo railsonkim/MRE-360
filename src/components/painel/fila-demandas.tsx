@@ -8,6 +8,8 @@ import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DEMANDAS, NIVEIS, type Status } from "@/lib/data";
 import { cn } from "@/lib/utils";
+import { ExtrairBase } from "@/components/extrair-base";
+import { base } from "@/lib/exportar";
 
 const FILTROS: ("Todas" | Status)[] = ["Todas", "Em tratamento", "Vencida", "Resolvida"];
 
@@ -44,6 +46,23 @@ export function FilaDemandas() {
           <CardTitle>Fila de demandas</CardTitle>
           <CardDescription>Ordenada por consumo do prazo. Gatilhos de escalonamento em 30, 50, 65, 80 e 90%.</CardDescription>
         </div>
+        <div className="flex w-full items-center gap-2 sm:w-auto">
+        <ExtrairBase
+          size="sm"
+          bases={() => [
+            base(`Fila de demandas (${filtro})`, "fila-demandas", linhas, [
+              { titulo: "Protocolo", valor: (d) => d.protocolo },
+              { titulo: "Assunto", valor: (d) => d.assunto },
+              { titulo: "Origem", valor: (d) => d.origem },
+              { titulo: "Município", valor: (d) => d.municipio },
+              { titulo: "Nível atual", valor: (d) => d.nivel },
+              { titulo: "Prazo consumido (%)", valor: (d) => d.consumo },
+              { titulo: "Vencimento", valor: (d) => d.prazo },
+              { titulo: "Status", valor: (d) => d.status },
+              { titulo: "Responsável", valor: (d) => d.responsavel },
+            ]),
+          ]}
+        />
         <label className="flex h-8 w-full items-center sm:w-60 gap-2 rounded-md border border-input bg-card px-2.5 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/25">
           <Search className="size-3.5 text-muted-foreground" />
           <input
@@ -53,6 +72,7 @@ export function FilaDemandas() {
             className="w-full bg-transparent text-caption outline-none placeholder:text-subtle-foreground"
           />
         </label>
+        </div>
       </CardHeader>
 
       <div role="tablist" className="flex gap-4 overflow-x-auto border-b px-5">

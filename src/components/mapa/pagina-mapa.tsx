@@ -22,6 +22,8 @@ import {
   type Nivel,
 } from "@/lib/radar";
 import { useDemandas } from "@/lib/store-demandas";
+import { ExtrairBase } from "@/components/extrair-base";
+import { base, type Coluna } from "@/lib/exportar";
 import type { SinaisSnowflake } from "@/lib/tipos-snowflake";
 import { cn } from "@/lib/utils";
 
@@ -85,6 +87,21 @@ export function PaginaMapaCalor({ snowflake }: { snowflake: SinaisSnowflake }) {
                 </option>
               ))}
             </Select>
+            <ExtrairBase
+              bases={() => [
+                base("Risco por município", "mapa-de-calor", riscos, [
+                  { titulo: "Município", valor: (r) => r.municipio.nome },
+                  { titulo: "IBGE", valor: (r) => r.municipio.ibge },
+                  { titulo: "População", valor: (r) => r.municipio.pop },
+                  ...fontesAtivas.map((f): Coluna<(typeof riscos)[number]> => ({ titulo: FONTES[f].rotulo, valor: (r) => r.porFonte[f] ?? 0 })),
+                  { titulo: "Sinais", valor: (r) => r.sinais },
+                  { titulo: "Pontos", valor: (r) => Math.round(r.pontos * 100) / 100 },
+                  { titulo: "Índice (0-100)", valor: (r) => r.indice },
+                  { titulo: "Nível", valor: (r) => r.nivel },
+                  { titulo: "Demanda do MP", valor: (r) => r.temMP },
+                ]),
+              ]}
+            />
           </>
         }
       />
