@@ -51,6 +51,8 @@ import { useDemandas, type Evidencia } from "@/lib/store-demandas";
 import { CampoEvidencias, lerArquivos } from "@/components/cadastro/evidencias";
 import { VisualizadorEvidencia } from "@/components/cadastro/visualizador-evidencia";
 import { cn } from "@/lib/utils";
+import { ExtrairBase } from "@/components/extrair-base";
+import { base } from "@/lib/exportar";
 
 type Agrupar = "etapa" | "nivel";
 type Coluna = { id: string; titulo: string; descricao: string; Icone: typeof Inbox; itens: DemandaKanban[] };
@@ -282,7 +284,34 @@ export function QuadroKanban() {
             <X /> Limpar filtros ({filtrosAtivos})
           </Button>
         )}
-        <div className="flex w-full items-center justify-between gap-2 sm:ml-auto sm:w-auto">
+        <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:ml-auto sm:w-auto">
+          <ExtrairBase
+            size="sm"
+            bases={() => [
+              base("Demandas do quadro", "kanban-demandas", ordenar(filtradas), [
+                { titulo: "Protocolo", valor: (d) => d.protocolo },
+                { titulo: "Assunto", valor: (d) => d.assunto },
+                { titulo: "Origem", valor: (d) => d.origem },
+                { titulo: "Município", valor: (d) => d.municipio },
+                { titulo: "Criticidade", valor: (d) => d.criticidade },
+                { titulo: "Emergencial", valor: (d) => !!d.emergencial },
+                { titulo: "Etapa", valor: (d) => ETAPAS.find((e) => e.id === d.etapa)?.titulo ?? d.etapa },
+                { titulo: "Nível atual", valor: (d) => `${d.nivel} ${NOME_NIVEL[d.nivel]}` },
+                { titulo: "Resolvida em", valor: (d) => (d.resolvidaEm ? `${d.resolvidaEm} ${NOME_NIVEL[d.resolvidaEm]}` : null) },
+                { titulo: "Recebimento", valor: (d) => d.recebimento },
+                { titulo: "Prazo", valor: (d) => d.prazo },
+                { titulo: "Data da solução", valor: (d) => d.solucaoData },
+                { titulo: "Prazo consumido (%)", valor: (d) => consumo(d) },
+                { titulo: "Vencida", valor: (d) => vencida(d) },
+                { titulo: "Escalonamento pendente para", valor: (d) => escalonamentoPendente(d) ?? null },
+                { titulo: "Responsável original", valor: (d) => d.responsavelOriginal },
+                { titulo: "Responsável atual", valor: (d) => d.responsavelAtual },
+                { titulo: "Área executora", valor: (d) => d.areaExecutora },
+                { titulo: "Próxima ação", valor: (d) => d.proximaAcao },
+                { titulo: "Evidências", valor: (d) => d.evidencias?.length ?? 0 },
+              ]),
+            ]}
+          />
           <Button variant="outline" size="sm" onClick={() => setPainel(!painel)} aria-pressed={painel}>
             <Layers /> {painel ? "Ocultar hierarquia" : celular ? "Hierarquia" : "Painel de hierarquia"}
           </Button>

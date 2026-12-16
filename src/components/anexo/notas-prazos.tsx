@@ -10,6 +10,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { CabecalhoPagina } from "@/components/shell";
 import { MUNICIPIO_POR_CHAVE, REGIONAL_NOME } from "@/lib/radar";
 import type { DadosBacklog } from "@/lib/tipos-snowflake";
+import { ExtrairBase } from "@/components/extrair-base";
+import { base } from "@/lib/exportar";
 import { fmt, fmtBRL, fmtPct, Indicador, ListaBarras, soma } from "./kit";
 
 type Nota = {
@@ -35,6 +37,13 @@ const fmtData = (iso: string | null) => (iso ? iso.split("-").reverse().join("/"
 const diasParaVencer = (n: Nota, base: Date) => (n.prazo ? -(dias(n.prazo, base) ?? 0) : null);
 const venceHoje = (n: Nota, base: Date) => !n.foraPrazo && diasParaVencer(n, base) === 0;
 const proximos5 = (n: Nota, base: Date) => !n.foraPrazo && (diasParaVencer(n, base) ?? 99) >= 1 && (diasParaVencer(n, base) ?? 99) <= 5;
+
+function textoStatus(n: Nota, base: Date) {
+  if (n.foraPrazo) return "Fora do prazo";
+  if (venceHoje(n, base)) return "Vence hoje";
+  const d = diasParaVencer(n, base);
+  return d !== null && d <= 5 ? `Vence em ${d} d` : "A vencer";
+}
 
 function StatusPrazo({ n, base }: { n: Nota; base: Date }) {
   if (n.foraPrazo) return <Badge variant="destructive">Fora do prazo</Badge>;
@@ -128,7 +137,29 @@ export function PaginaNotasPrazos({ dados }: { dados: DadosBacklog }) {
       <CabecalhoPagina
         titulo="Notas e prazos"
         descricao={`Regional ${REGIONAL_NOME} · notas pendentes do Anexo IV · posição de ${fmtData(BRUTO.dataBase)}`}
-        acoes={<Badge variant="info" className="h-9 rounded-md px-3 text-body">Regional {REGIONAL_NOME}</Badge>}
+        acoes={
+          <>
+            <Badge variant="info" className="h-9 rounded-md px-3 text-body">Regional {REGIONAL_NOME}</Badge>
+            <ExtrairBase
+              bases={() => [
+                base("Notas pendentes", "notas-e-prazos", notas, [
+                  { titulo: "Nota", valor: (n) => n.nota },
+                  { titulo: "Município", valor: (n) => nomeMunicipio(n.municipio) },
+                  { titulo: "Serviço", valor: (n) => n.servico },
+                  { titulo: "Carteira", valor: (n) => n.carteira },
+                  { titulo: "Giro", valor: (n) => n.giro },
+                  { titulo: "Abertura", valor: (n) => n.abertura },
+                  { titulo: "Prazo", valor: (n) => n.prazo },
+                  { titulo: "Dias em aberto", valor: (n) => Math.max(dias(n.abertura, BASE) ?? 0, 0) },
+                  { titulo: "Dias para vencer", valor: (n) => diasParaVencer(n, BASE) },
+                  { titulo: "Status prazo", valor: (n) => textoStatus(n, BASE) },
+                  { titulo: "Valor da multa (R$)", valor: (n) => n.valorMulta },
+                  { titulo: "Data-base", valor: () => BRUTO.dataBase },
+                ]),
+              ]}
+            />
+          </>
+        }
       />
 
       <div className="flex flex-wrap items-center gap-2">
