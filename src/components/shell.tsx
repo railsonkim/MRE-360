@@ -273,11 +273,11 @@ function BarraSuperior({ trilha }: { trilha: string[] }) {
 
 export function AppShell({ trilha, children }: { trilha: string[]; children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-dvh">
       <MenuLateral />
       <div className="min-w-0 flex-1">
         <BarraSuperior trilha={trilha} />
-        <main className="mx-auto max-w-[1440px] space-y-6 px-4 py-6 lg:px-6">{children}</main>
+        <main className="mx-auto max-w-[1440px] space-y-6 px-4 pt-6 pb-10 lg:px-6">{children}</main>
       </div>
     </div>
   );

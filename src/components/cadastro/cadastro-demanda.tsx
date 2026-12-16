@@ -348,7 +348,9 @@ export function CadastroDemanda() {
         </Card>
 
         {/* Resumo e régua de escalonamento calculada */}
-        <div className="space-y-4 xl:sticky xl:top-20 xl:col-span-4">
+        {/* Coluna lateral só fica fixa se couber na janela; em tela baixa (notebook, zoom 150%)
+            ela rola junto com a página, senão o fim dela ficava escondido. */}
+        <div className="space-y-4 xl:top-20 xl:col-span-4 xl:[@media(min-height:820px)]:sticky">
           <Card>
             <CardHeader className="border-b pb-4">
               <div>
