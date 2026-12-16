@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
-import { CircleMarker, MapContainer, TileLayer, Tooltip, useMap } from "react-leaflet";
+import { CircleMarker, MapContainer, Tooltip, useMap } from "react-leaflet";
 import type { Layer } from "leaflet";
 import { HeatLayer } from "leaflet.heat";
+import { maplibreGL } from "@maplibre/maplibre-gl-leaflet";
 import "leaflet/dist/leaflet.css";
+import "maplibre-gl/dist/maplibre-gl.css";
 import { COR_NIVEL, MUNICIPIOS, type Municipio, type RiscoMunicipio } from "@/lib/radar";
 
 // Enquadra a Regional Sul
@@ -12,6 +14,30 @@ const LIMITES: [[number, number], [number, number]] = [
   [Math.min(...MUNICIPIOS.map((m) => m.lat)) - 0.3, Math.min(...MUNICIPIOS.map((m) => m.lng)) - 0.3],
   [Math.max(...MUNICIPIOS.map((m) => m.lat)) + 0.3, Math.max(...MUNICIPIOS.map((m) => m.lng)) + 0.3],
 ];
+
+// Mapa base: OpenFreeMap (estilo Positron, claro e neutro). Gratuito, sem chave e sem
+// limite de acessos, com uso comercial permitido; exige a atribuição abaixo.
+// Substitui os tiles CARTO, que passaram a exigir chave de API (marca d'água).
+const ESTILO_BASE = "https://tiles.openfreemap.org/styles/positron";
+const ATRIBUICAO_BASE =
+  '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> ' +
+  '<a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">&copy; OpenMapTiles</a> ' +
+  'Dados do <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+
+function CamadaBase() {
+  const map = useMap();
+  useEffect(() => {
+    const camada = maplibreGL({
+      style: ESTILO_BASE,
+      attributionControl: { customAttribution: ATRIBUICAO_BASE },
+    });
+    camada.addTo(map);
+    return () => {
+      camada.remove();
+    };
+  }, [map]);
+  return null;
+}
 
 function CamadaCalor({ riscos }: { riscos: RiscoMunicipio[] }) {
   const map = useMap();
@@ -53,10 +79,7 @@ export default function MapaCalor({
 }) {
   return (
     <MapContainer bounds={LIMITES} scrollWheelZoom className="h-full w-full" attributionControl>
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
-        url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
-      />
+      <CamadaBase />
       <CamadaCalor riscos={riscos} />
       {riscos.map((r) => {
         const ativo = selecionado?.chave === r.municipio.chave;
