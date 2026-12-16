@@ -7,11 +7,11 @@ import {
   ArrowRightLeft,
   BarChart3,
   Bell,
-  CalendarClock,
   ClipboardCheck,
   Layers,
   ChevronRight,
   CircleHelp,
+  ExternalLink,
   FileText,
   Flame,
   Kanban,
@@ -28,7 +28,17 @@ import {
 import { SairCompacto, UsuarioSessao } from "@/components/auth/usuario-sessao";
 import { cn } from "@/lib/utils";
 
-type Item = { rotulo: string; icone: LucideIcon; href: string; contador?: number };
+type Item = { rotulo: string; icone: LucideIcon; href: string; contador?: number; externo?: boolean };
+
+// Notas e prazos = relatório "Acompanhamento de notas" do Power BI (abre em nova aba).
+const URL_ACOMPANHAMENTO_NOTAS =
+  "https://bi.equatorialenergia.com.br/reports/powerbi/RELACIONAMENTO%20COM%20CLIENTES%20-%20DISTRIBUIDORAS/PAR%C3%81/REGIONAL%20SUL/ACOMPANHAMENTO%20DE%20NOTAS%20-%20GC%20-%20REGIONAL%20SUL";
+
+// Link interno usa o roteador do Next; externo abre em nova aba com segurança.
+function LinkItem({ item, ...props }: { item: Item } & Omit<React.ComponentProps<"a">, "href">) {
+  if (item.externo) return <a href={item.href} target="_blank" rel="noopener noreferrer" {...props} />;
+  return <Link href={item.href} {...props} />;
+}
 
 const GRUPOS: { titulo: string; itens: Item[] }[] = [
   {
@@ -39,7 +49,7 @@ const GRUPOS: { titulo: string; itens: Item[] }[] = [
       { rotulo: "Kanban de demandas", icone: Kanban, href: "/kanban" },
       { rotulo: "Minhas demandas", icone: ListChecks, href: "#minhas", contador: 4 },
       { rotulo: "Demandas da equipe", icone: Users, href: "#equipe" },
-      { rotulo: "Notas e prazos", icone: CalendarClock, href: "/notas-e-prazos" },
+      { rotulo: "Notas e prazos", icone: ExternalLink, href: URL_ACOMPANHAMENTO_NOTAS, externo: true },
       { rotulo: "Escalonamentos", icone: ArrowRightLeft, href: "#escalonamentos", contador: 12 },
     ],
   },
@@ -115,14 +125,16 @@ function MenuLateral() {
                 <p className="mb-1 px-2 text-[11px] font-medium tracking-wide whitespace-nowrap text-white/45 uppercase">{g.titulo}</p>
               )}
               <ul className="space-y-0.5">
-                {g.itens.map(({ rotulo, icone: Icone, href, contador }) => {
+                {g.itens.map((item) => {
+                  const { rotulo, icone: Icone, href, contador, externo } = item;
                   const ativo = pathname === href;
                   return (
                     <li key={rotulo} className="group/item relative">
-                      <Link
-                        href={href}
+                      <LinkItem
+                        item={item}
                         aria-current={ativo ? "page" : undefined}
-                        aria-label={recolhido ? rotulo : undefined}
+                        aria-label={recolhido ? `${rotulo}${externo ? " (Power BI, abre em nova aba)" : ""}` : undefined}
+                        title={externo && !recolhido ? `${rotulo} (Power BI, abre em nova aba)` : undefined}
                         className={cn(
                           "relative flex h-9 items-center gap-2.5 rounded-md text-body whitespace-nowrap text-white/75 transition-colors hover:bg-white/8 hover:text-white",
                           recolhido ? "justify-center" : "px-2",
@@ -138,7 +150,7 @@ function MenuLateral() {
                           ) : (
                             <span className="rounded-full bg-white/12 px-1.5 text-[11px] font-medium text-white/85 tabular">{contador}</span>
                           ))}
-                      </Link>
+                      </LinkItem>
                       {recolhido && (
                         <span
                           role="tooltip"
@@ -146,6 +158,7 @@ function MenuLateral() {
                         >
                           {rotulo}
                           {contador !== undefined ? ` · ${contador}` : ""}
+                          {externo ? " · Power BI, nova aba" : ""}
                         </span>
                       )}
                     </li>
@@ -217,19 +230,22 @@ function BarraSuperior({ trilha }: { trilha: string[] }) {
       </div>
       {/* Navegação compacta (telas pequenas) */}
       <nav className="flex gap-1 overflow-x-auto border-t px-4 py-2 lg:hidden">
-        {TODOS.filter((i) => i.href.startsWith("/")).map(({ rotulo, icone: Icone, href }) => (
-          <Link
-            key={rotulo}
-            href={href}
-            className={cn(
-              "flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-caption font-medium",
-              pathname === href ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted",
-            )}
-          >
-            <Icone className="size-3.5" />
-            {rotulo}
-          </Link>
-        ))}
+        {TODOS.filter((i) => i.externo || i.href.startsWith("/")).map((item) => {
+          const { rotulo, icone: Icone, href } = item;
+          return (
+            <LinkItem
+              key={rotulo}
+              item={item}
+              className={cn(
+                "flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-caption font-medium",
+                pathname === href ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted",
+              )}
+            >
+              <Icone className="size-3.5" />
+              {rotulo}
+            </LinkItem>
+          );
+        })}
       </nav>
     </header>
   );
