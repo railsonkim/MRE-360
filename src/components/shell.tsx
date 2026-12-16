@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import {
   ArrowRightLeft,
   BarChart3,
@@ -16,7 +16,6 @@ import {
   Flame,
   Kanban,
   LayoutDashboard,
-  ListChecks,
   PanelLeftClose,
   PanelLeftOpen,
   PlusCircle,
@@ -48,7 +47,6 @@ const GRUPOS: { titulo: string; itens: Item[] }[] = [
       { rotulo: "Painel gerencial", icone: LayoutDashboard, href: "/" },
       { rotulo: "Nova demanda", icone: PlusCircle, href: "/nova-demanda" },
       { rotulo: "Kanban de demandas", icone: Kanban, href: "/kanban" },
-      { rotulo: "Minhas demandas", icone: ListChecks, href: "#minhas", contador: 4 },
       { rotulo: "Demandas da equipe", icone: Users, href: "#equipe" },
       { rotulo: "Notas e prazos", icone: ExternalLink, href: URL_ACOMPANHAMENTO_NOTAS, externo: true },
       { rotulo: "Escalonamentos", icone: ArrowRightLeft, href: "/escalonamentos" },
@@ -108,6 +106,12 @@ function MenuLateral() {
   const recolhido = useMenuRecolhido();
   // contador ao vivo: demandas na fila de escalonamentos (estado do Kanban neste navegador)
   const escalonamentos = useContadorEscalonamentos();
+  // Dica do menu recolhido: posição medida na hora (a lista rola, então não dá para fixar pelo fluxo).
+  const [dica, setDica] = useState<{ texto: string; top: number } | null>(null);
+  const mostrarDica = (texto: string) => (e: React.SyntheticEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    setDica({ texto, top: r.top + r.height / 2 });
+  };
   return (
     <aside
       className={cn(
@@ -115,11 +119,20 @@ function MenuLateral() {
         recolhido ? "w-16" : "w-60",
       )}
     >
-      <div className="sticky top-0 flex h-screen flex-col overflow-hidden">
+      <div className="sticky top-0 flex h-dvh flex-col overflow-hidden">
         <div className={cn("flex h-14 shrink-0 items-center border-b border-white/10", recolhido ? "justify-center" : "px-5")}>
           <MarcaMRE recolhido={recolhido} />
         </div>
-        <nav className={cn("flex-1 py-4", recolhido ? "space-y-3 px-3" : "space-y-5 px-3")}>
+        {/* Só a lista de itens rola: marca no topo e usuário no rodapé ficam sempre visíveis,
+            mesmo em telas baixas ou com zoom do navegador. pr-1.5 + 6px da barra = pl-3. */}
+        <nav
+          aria-label="Menu principal"
+          className={cn(
+            "rolagem-discreta min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain py-4 pr-1.5 pl-3 [@media(max-height:640px)]:py-2",
+            recolhido ? "space-y-3" : "space-y-5 [@media(max-height:640px)]:space-y-3",
+          )}
+          onScroll={() => setDica(null)}
+        >
           {GRUPOS.map((g, gi) => (
             <div key={g.titulo}>
               {recolhido ? (
@@ -132,8 +145,16 @@ function MenuLateral() {
                   const { rotulo, icone: Icone, href, externo } = item;
                   const contador = href === "/escalonamentos" ? escalonamentos || undefined : item.contador;
                   const ativo = pathname === href;
+                  const textoDica = `${rotulo}${contador !== undefined ? ` · ${contador}` : ""}${externo ? " · Power BI, nova aba" : ""}`;
                   return (
-                    <li key={rotulo} className="group/item relative">
+                    <li
+                      key={rotulo}
+                      className="relative"
+                      onMouseEnter={recolhido ? mostrarDica(textoDica) : undefined}
+                      onMouseLeave={() => setDica(null)}
+                      onFocus={recolhido ? mostrarDica(textoDica) : undefined}
+                      onBlur={() => setDica(null)}
+                    >
                       <LinkItem
                         item={item}
                         aria-current={ativo ? "page" : undefined}
@@ -155,16 +176,6 @@ function MenuLateral() {
                             <span className="rounded-full bg-white/12 px-1.5 text-[11px] font-medium text-white/85 tabular">{contador}</span>
                           ))}
                       </LinkItem>
-                      {recolhido && (
-                        <span
-                          role="tooltip"
-                          className="pointer-events-none fixed left-[4.25rem] z-50 -mt-[1.875rem] hidden rounded-md bg-foreground px-2 py-1 text-caption whitespace-nowrap text-white shadow-md group-hover/item:block"
-                        >
-                          {rotulo}
-                          {contador !== undefined ? ` · ${contador}` : ""}
-                          {externo ? " · Power BI, nova aba" : ""}
-                        </span>
-                      )}
                     </li>
                   );
                 })}
@@ -172,7 +183,16 @@ function MenuLateral() {
             </div>
           ))}
         </nav>
-        <div className={cn("border-t border-white/10", recolhido ? "flex justify-center py-3" : "p-3")}>
+        {recolhido && dica && (
+          <span
+            role="tooltip"
+            style={{ top: dica.top }}
+            className="pointer-events-none fixed left-[4.25rem] z-50 -translate-y-1/2 rounded-md bg-foreground px-2 py-1 text-caption whitespace-nowrap text-white shadow-md"
+          >
+            {dica.texto}
+          </span>
+        )}
+        <div className={cn("shrink-0 border-t border-white/10", recolhido ? "flex justify-center py-3" : "p-3")}>
           <UsuarioSessao recolhido={recolhido} />
         </div>
       </div>
@@ -257,11 +277,11 @@ function BarraSuperior({ trilha }: { trilha: string[] }) {
 
 export function AppShell({ trilha, children }: { trilha: string[]; children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-dvh">
       <MenuLateral />
       <div className="min-w-0 flex-1">
         <BarraSuperior trilha={trilha} />
-        <main className="mx-auto max-w-[1440px] space-y-6 px-4 py-6 lg:px-6">{children}</main>
+        <main className="mx-auto max-w-[1440px] space-y-6 px-4 pt-6 pb-10 lg:px-6">{children}</main>
       </div>
     </div>
   );
