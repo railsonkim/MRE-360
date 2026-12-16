@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import {
   ArrowRightLeft,
   BarChart3,
@@ -105,6 +105,12 @@ function MarcaMRE({ recolhido }: { recolhido: boolean }) {
 function MenuLateral() {
   const pathname = usePathname();
   const recolhido = useMenuRecolhido();
+  // Dica do menu recolhido: posição medida na hora (a lista rola, então não dá para fixar pelo fluxo).
+  const [dica, setDica] = useState<{ texto: string; top: number } | null>(null);
+  const mostrarDica = (texto: string) => (e: React.SyntheticEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    setDica({ texto, top: r.top + r.height / 2 });
+  };
   return (
     <aside
       className={cn(
@@ -112,11 +118,20 @@ function MenuLateral() {
         recolhido ? "w-16" : "w-60",
       )}
     >
-      <div className="sticky top-0 flex h-screen flex-col overflow-hidden">
+      <div className="sticky top-0 flex h-dvh flex-col overflow-hidden">
         <div className={cn("flex h-14 shrink-0 items-center border-b border-white/10", recolhido ? "justify-center" : "px-5")}>
           <MarcaMRE recolhido={recolhido} />
         </div>
-        <nav className={cn("flex-1 py-4", recolhido ? "space-y-3 px-3" : "space-y-5 px-3")}>
+        {/* Só a lista de itens rola: marca no topo e usuário no rodapé ficam sempre visíveis,
+            mesmo em telas baixas ou com zoom do navegador. pr-1.5 + 6px da barra = pl-3. */}
+        <nav
+          aria-label="Menu principal"
+          className={cn(
+            "rolagem-discreta min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain py-4 pr-1.5 pl-3 [@media(max-height:640px)]:py-2",
+            recolhido ? "space-y-3" : "space-y-5 [@media(max-height:640px)]:space-y-3",
+          )}
+          onScroll={() => setDica(null)}
+        >
           {GRUPOS.map((g, gi) => (
             <div key={g.titulo}>
               {recolhido ? (
@@ -128,8 +143,16 @@ function MenuLateral() {
                 {g.itens.map((item) => {
                   const { rotulo, icone: Icone, href, contador, externo } = item;
                   const ativo = pathname === href;
+                  const textoDica = `${rotulo}${contador !== undefined ? ` · ${contador}` : ""}${externo ? " · Power BI, nova aba" : ""}`;
                   return (
-                    <li key={rotulo} className="group/item relative">
+                    <li
+                      key={rotulo}
+                      className="relative"
+                      onMouseEnter={recolhido ? mostrarDica(textoDica) : undefined}
+                      onMouseLeave={() => setDica(null)}
+                      onFocus={recolhido ? mostrarDica(textoDica) : undefined}
+                      onBlur={() => setDica(null)}
+                    >
                       <LinkItem
                         item={item}
                         aria-current={ativo ? "page" : undefined}
@@ -151,16 +174,6 @@ function MenuLateral() {
                             <span className="rounded-full bg-white/12 px-1.5 text-[11px] font-medium text-white/85 tabular">{contador}</span>
                           ))}
                       </LinkItem>
-                      {recolhido && (
-                        <span
-                          role="tooltip"
-                          className="pointer-events-none fixed left-[4.25rem] z-50 -mt-[1.875rem] hidden rounded-md bg-foreground px-2 py-1 text-caption whitespace-nowrap text-white shadow-md group-hover/item:block"
-                        >
-                          {rotulo}
-                          {contador !== undefined ? ` · ${contador}` : ""}
-                          {externo ? " · Power BI, nova aba" : ""}
-                        </span>
-                      )}
                     </li>
                   );
                 })}
@@ -168,7 +181,16 @@ function MenuLateral() {
             </div>
           ))}
         </nav>
-        <div className={cn("border-t border-white/10", recolhido ? "flex justify-center py-3" : "p-3")}>
+        {recolhido && dica && (
+          <span
+            role="tooltip"
+            style={{ top: dica.top }}
+            className="pointer-events-none fixed left-[4.25rem] z-50 -translate-y-1/2 rounded-md bg-foreground px-2 py-1 text-caption whitespace-nowrap text-white shadow-md"
+          >
+            {dica.texto}
+          </span>
+        )}
+        <div className={cn("shrink-0 border-t border-white/10", recolhido ? "flex justify-center py-3" : "p-3")}>
           <UsuarioSessao recolhido={recolhido} />
         </div>
       </div>
