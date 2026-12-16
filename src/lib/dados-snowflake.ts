@@ -2,13 +2,15 @@ import { cacheLife, cacheTag } from "next/cache";
 import backlogExemplo from "@/data/anexo-iv-backlog.json";
 import fechadosExemplo from "@/data/anexo-iv.json";
 import sinaisExemplo from "@/data/sinais-snowflake.json";
+import { bancoConfigurado, lerBanco } from "@/lib/dados-banco";
 import { lerAbas, paraObjetos, sheetsConfigurado, type Celula } from "@/lib/google-sheets";
 import type { ContagemSnowflake, DadosBacklog, DadosFechados, LinhaBacklog, LinhaFechados, SinaisSnowflake } from "@/lib/tipos-snowflake";
 
 /**
- * Dados exportados do Snowflake pelo container Docker (docker/README.md) para uma Planilha Google privada.
- * Lidos só no servidor, com a conta de serviço. Se a planilha não estiver configurada, estiver vazia ou der erro,
- * as páginas usam os arquivos de exemplo de src/data (sem dado real no repositório).
+ * Dados reais do Snowflake (Regional Sul), lidos só no servidor, nesta ordem:
+ *  1. Banco Supabase (schema snowflake, via public.dados_snowflake + SNOWFLAKE_DADOS_TOKEN);
+ *  2. Planilha Google privada do exportador Docker (docker/README.md);
+ *  3. arquivos de exemplo de src/data (sem dado real no repositório).
  */
 export const TAG_SNOWFLAKE = "snowflake";
 
@@ -30,6 +32,24 @@ async function carregarTudo(): Promise<Dados> {
   cacheTag(TAG_SNOWFLAKE);
   // Revalida a cada 15 min (a exportação roda uma vez por dia). O exportador também chama /api/revalidar.
   cacheLife({ stale: 300, revalidate: 900, expire: 86400 });
+
+  if (bancoConfigurado()) {
+    try {
+      const b = await lerBanco();
+      if (b.meta.geradoEm) {
+        const geradoEm = b.meta.geradoEm;
+        const dias = Number(b.meta.dias ?? 180) || 180;
+        const regional = b.meta.regional ?? "SUL";
+        return {
+          sinais: { geradoEm, dias, regional, municipios: b.municipios },
+          fechados: { geradoEm, exemplo: false, dias, linhas: b.fechados },
+          backlog: { geradoEm, dataBase: b.meta.dataBase || geradoEm.slice(0, 10), exemplo: false, regional, linhas: b.backlog },
+        };
+      }
+    } catch (e) {
+      console.error("[dados-snowflake] falha ao ler o banco Supabase; tentando a planilha.", e);
+    }
+  }
 
   if (!sheetsConfigurado()) return EXEMPLO;
   try {
