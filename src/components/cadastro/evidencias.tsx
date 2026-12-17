@@ -134,7 +134,7 @@ export function CampoEvidencias({
             )}
           >
             <span className="flex items-center gap-2 text-body font-medium">
-              <b.Icone className="size-4 text-navy-700" /> {galeria && b.tipo === "Documento" ? "Arquivo" : b.rotulo}
+              <b.Icone className="size-4 text-azul-700" /> {galeria && b.tipo === "Documento" ? "Arquivo" : b.rotulo}
             </span>
             <span className="text-caption text-muted-foreground">{galeria && b.tipo === "Documento" ? "PDF, e-mail, planilha" : b.ajuda}</span>
             <input
@@ -165,7 +165,7 @@ export function CampoEvidencias({
         }}
         className={cn(
           "hidden items-center justify-center gap-2 rounded-md border border-dashed px-4 py-4 text-caption text-muted-foreground transition-colors sm:flex",
-          arrastando ? "border-navy-600 bg-navy-50 text-navy-800" : "border-input",
+          arrastando ? "border-azul-600 bg-azul-50 text-azul-800" : "border-input",
         )}
       >
         <Upload className="size-4 shrink-0" /> Ou arraste fotos, e-mails do Outlook e documentos para cá. Máximo de {MAX_MB} MB por arquivo.
@@ -221,7 +221,7 @@ export function CampoEvidencias({
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={e.miniatura} alt={e.nome} className="size-12 shrink-0 rounded object-cover" />
                     ) : (
-                      <span className="grid size-12 shrink-0 place-items-center rounded bg-muted text-navy-700">
+                      <span className="grid size-12 shrink-0 place-items-center rounded bg-muted text-azul-700">
                         <I className="size-5" />
                       </span>
                     )}

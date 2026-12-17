@@ -57,8 +57,8 @@ function Indicador({
   extra?: React.ReactNode;
 }) {
   const chip = {
-    neutro: "bg-navy-50 text-navy-700",
-    marca: "bg-brand-green-100 text-brand-green-700",
+    neutro: "bg-azul-50 text-azul-700",
+    marca: "bg-amarelo-100 text-azul-900",
     sucesso: "bg-success-bg text-success",
     atencao: "bg-warning-bg text-warning",
     critico: "bg-destructive-bg text-destructive",
@@ -254,7 +254,7 @@ export default function PainelGerencial() {
                       aria-hidden
                     />
                   )}
-                  <span className="z-10 grid size-7 shrink-0 place-items-center rounded-full border bg-card text-[11px] font-semibold text-navy-800">
+                  <span className="z-10 grid size-7 shrink-0 place-items-center rounded-full border bg-card text-[11px] font-semibold text-azul-800">
                     {n.id}
                   </span>
                   <div className="flex flex-1 items-start justify-between gap-3 pt-0.5">

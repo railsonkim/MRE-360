@@ -120,7 +120,7 @@ export function PaginaCompensacao({ fechados }: { fechados: DadosFechados }) {
               <CardDescription>{servico ? servico : "Barras: valor compensado · traço: meta do mês (teto)"}</CardDescription>
             </div>
             <div className="flex flex-wrap gap-3 text-caption text-muted-foreground">
-              <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-navy-700" /> Compensado</span>
+              <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-azul-700" /> Compensado</span>
               {!servico && <span className="flex items-center gap-1.5"><span className="h-0.5 w-3 bg-foreground" /> Meta</span>}
             </div>
           </CardHeader>
@@ -137,7 +137,7 @@ export function PaginaCompensacao({ fechados }: { fechados: DadosFechados }) {
                     title={`${rotuloMes(m.chave)}: ${fmtBRL(m.valor)}${servico ? "" : ` · meta ${fmtBRL(mt)}`}`}
                   >
                     <div
-                      className={`w-full max-w-10 rounded-t-[4px] ${acima ? "bg-destructive" : "bg-navy-700"} group-hover:opacity-90`}
+                      className={`w-full max-w-10 rounded-t-[4px] ${acima ? "bg-destructive" : "bg-azul-700"} group-hover:opacity-90`}
                       style={{ height: `${(m.valor / max) * 92}%` }}
                     />
                     {!servico && <div className="absolute h-0.5 w-[70%] max-w-12 bg-foreground" style={{ bottom: `${(mt / max) * 92}%` }} />}

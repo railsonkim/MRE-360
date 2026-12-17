@@ -390,7 +390,7 @@ export function CadastroDemanda() {
                 <ol className="space-y-2">
                   {NIVEIS.map((n) => (
                     <li key={n.id} className="flex items-center gap-3 text-body">
-                      <span className="grid size-7 shrink-0 place-items-center rounded-full border text-[11px] font-semibold text-navy-800">{n.id}</span>
+                      <span className="grid size-7 shrink-0 place-items-center rounded-full border text-[11px] font-semibold text-azul-800">{n.id}</span>
                       <span className="flex-1">{n.titulo}</span>
                       <span className="text-caption text-muted-foreground tabular">{n.gatilho}%</span>
                       <span className="w-20 text-right font-medium tabular">{dataGatilho(n.gatilho)}</span>
@@ -437,7 +437,7 @@ export function CadastroDemanda() {
             <TableBody>
               {cadastradas.map((d) => (
                 <TableRow key={d.protocolo}>
-                  <TableCell className="font-medium text-navy-800 tabular">{d.protocolo}</TableCell>
+                  <TableCell className="font-medium text-azul-800 tabular">{d.protocolo}</TableCell>
                   <TableCell>
                     <span className="block max-w-72 truncate">{d.assunto}</span>
                     <span className="block text-caption text-muted-foreground">{d.origem}</span>

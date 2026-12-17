@@ -32,7 +32,7 @@ export function Indicador({
   tom?: "neutro" | "sucesso" | "atencao" | "critico";
 }) {
   const chip = {
-    neutro: "bg-navy-50 text-navy-700",
+    neutro: "bg-azul-50 text-azul-700",
     sucesso: "bg-success-bg text-success",
     atencao: "bg-warning-bg text-warning",
     critico: "bg-destructive-bg text-destructive",
@@ -56,7 +56,7 @@ export function ListaBarras({
   itens,
   formato = fmt,
   max,
-  tom = "bg-navy-700",
+  tom = "bg-azul-700",
   colunaRotulo = "10rem",
 }: {
   itens: { chave: string; valor: number; detalhe?: string }[];
