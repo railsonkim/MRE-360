@@ -101,8 +101,8 @@ export function RecebidasResolvidas() {
   return (
     <div>
       <div className="mb-3 flex gap-4 text-caption text-muted-foreground">
-        <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-[#9db7de]" /> Recebidas</span>
-        <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-navy-800" /> Resolvidas</span>
+        <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-chart-2" /> Recebidas</span>
+        <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-chart-1" /> Resolvidas</span>
       </div>
       <div className="relative h-44">
         {ticks.map((t) => (
@@ -113,8 +113,8 @@ export function RecebidasResolvidas() {
         <div className="absolute inset-0 left-8 grid grid-cols-4 items-end gap-6 px-3">
           {SEMANAS.map((s) => (
             <div key={s.semana} className="flex h-full items-end justify-center gap-1">
-              <div className="w-1/3 max-w-7 rounded-t-[4px] bg-[#9db7de]" style={{ height: `${(s.recebidas / max) * 100}%` }} title={`${s.semana} · Recebidas: ${s.recebidas}`} />
-              <div className="w-1/3 max-w-7 rounded-t-[4px] bg-navy-800" style={{ height: `${(s.resolvidas / max) * 100}%` }} title={`${s.semana} · Resolvidas: ${s.resolvidas}`} />
+              <div className="w-1/3 max-w-7 rounded-t-[4px] bg-chart-2" style={{ height: `${(s.recebidas / max) * 100}%` }} title={`${s.semana} · Recebidas: ${s.recebidas}`} />
+              <div className="w-1/3 max-w-7 rounded-t-[4px] bg-chart-1" style={{ height: `${(s.resolvidas / max) * 100}%` }} title={`${s.semana} · Resolvidas: ${s.resolvidas}`} />
             </div>
           ))}
         </div>

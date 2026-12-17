@@ -15,17 +15,41 @@
 :root {
   --radius: 0.5rem;
 
-  /* Marca */
-  --brand-navy-950: #04173a;
-  --brand-navy-900: #0a2a5c;
-  --brand-navy-800: #0f3a7a;
-  --brand-navy-700: #1a4f9c;
-  --brand-navy-600: #2563b8;
-  --brand-navy-300: #93b2df;
-  --brand-navy-100: #e5edf8;
-  --brand-navy-50: #f2f6fc;
-  --brand-green-500: #84bd2f;
-  --brand-green-600: #6a9e1f;
+  /* Marca Equatorial Energia (fonte única das cores da marca).
+     Azul-marinho institucional + verde-limão da seta/logo, conferidos no
+     "Painel Executivo MRE 360" (arte oficial do projeto). Troque aqui e o site
+     inteiro acompanha: nenhum componente usa hex da marca direto. */
+  --brand-navy-950: #001a45;
+  --brand-navy-900: #002060;
+  --brand-navy-800: #003073;
+  --brand-navy-700: #00428f;
+  --brand-navy-600: #1565c0;
+  --brand-navy-300: #9bb8e0;
+  --brand-navy-100: #e3ecf8;
+  --brand-navy-50: #f1f5fc;
+  --brand-green-50: #f3f9ea;
+  --brand-green-100: #e2f1cc;
+  --brand-green-500: #8dc63f;
+  --brand-green-600: #6fa52a;
+  --brand-green-700: #4f7f1c;
+
+  /* Níveis hierárquicos N1–N6 (funil verde → vermelho do Painel Executivo) */
+  --nivel-n1: #1f8a3b;
+  --nivel-n2: #5aae32;
+  --nivel-n3: #a8c93a;
+  --nivel-n4: #f2b417;
+  --nivel-n5: #ef7d22;
+  --nivel-n6: #d6322b;
+
+  /* Séries de gráfico */
+  --chart-1: var(--brand-navy-800);
+  --chart-2: var(--brand-navy-300);
+
+  /* Faixas de atraso (escala sequencial de alerta) */
+  --atraso-1: #e59a12;
+  --atraso-2: #ea6a1c;
+  --atraso-3: #c62828;
+  --atraso-4: #7f1d1d;
 
   /* Superfícies e texto */
   --background: #f5f7fa;
@@ -37,7 +61,7 @@
   --subtle-foreground: #8792a2;
   --border: #e3e8ef;
   --input: #d5dce6;
-  --ring: #2563b8;
+  --ring: var(--brand-navy-600);
 
   --primary: var(--brand-navy-900);
   --primary-hover: var(--brand-navy-800);
@@ -107,7 +131,23 @@
   --color-navy-100: var(--brand-navy-100);
   --color-navy-50: var(--brand-navy-50);
   --color-brand-green: var(--brand-green-500);
+  --color-brand-green-50: var(--brand-green-50);
+  --color-brand-green-100: var(--brand-green-100);
   --color-brand-green-600: var(--brand-green-600);
+  --color-brand-green-700: var(--brand-green-700);
+
+  --color-nivel-n1: var(--nivel-n1);
+  --color-nivel-n2: var(--nivel-n2);
+  --color-nivel-n3: var(--nivel-n3);
+  --color-nivel-n4: var(--nivel-n4);
+  --color-nivel-n5: var(--nivel-n5);
+  --color-nivel-n6: var(--nivel-n6);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-atraso-1: var(--atraso-1);
+  --color-atraso-2: var(--atraso-2);
+  --color-atraso-3: var(--atraso-3);
+  --color-atraso-4: var(--atraso-4);
 
   --radius-sm: calc(var(--radius) - 2px);
   --radius-md: var(--radius);

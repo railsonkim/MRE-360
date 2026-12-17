@@ -88,7 +88,7 @@ function alternarMenu() {
 function MarcaMRE({ recolhido }: { recolhido: boolean }) {
   return (
     <Link href="/" className="flex items-center gap-2.5" title="MRE 360">
-      <span className="grid size-8 shrink-0 place-items-center rounded-md bg-white/10 text-[13px] font-bold tracking-tight text-white ring-1 ring-white/15">
+      <span className="grid size-8 shrink-0 place-items-center rounded-md bg-brand-green text-[13px] font-bold tracking-tight text-navy-950">
         360
       </span>
       {!recolhido && (
