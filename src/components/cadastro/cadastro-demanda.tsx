@@ -365,9 +365,10 @@ export function CadastroDemanda() {
         </Card>
 
         {/* Resumo e régua de escalonamento calculada */}
-        {/* Coluna lateral só fica fixa se couber na janela; em tela baixa (notebook, zoom 150%)
-            ela rola junto com a página, senão o fim dela ficava escondido. */}
-        <div className="space-y-4 xl:top-20 xl:col-span-4 xl:[@media(min-height:820px)]:sticky">
+        {/* Coluna lateral fixa ao rolar o formulário, para não deixar vão ao lado dele. Em tela
+            baixa (notebook, zoom 150%) ela não cabe inteira: ganha rolagem própria em vez de
+            soltar (o que deixava a área à direita vazia) ou esconder o fim. */}
+        <div className="space-y-4 xl:sticky xl:top-20 xl:col-span-4 xl:max-h-[calc(100dvh-6rem)] xl:overflow-y-auto xl:-m-1 xl:p-1 xl:[scrollbar-width:thin]">
           <Card>
             <CardHeader className="border-b pb-4">
               <div>

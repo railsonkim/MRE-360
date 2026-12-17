@@ -157,26 +157,27 @@ export function PaginaCompensacao({ fechados, backlog }: { fechados: DadosFechad
           </CardContent>
         </Card>
 
-        <div className="space-y-4 xl:col-span-4">
-          <Card>
+        {/* Os dois cartões dividem a altura do gráfico ao lado, sem vão embaixo da coluna. */}
+        <div className="flex flex-col gap-4 xl:col-span-4">
+          <Card className="xl:flex-1">
             <CardHeader>
               <div>
                 <CardTitle>Por característica</CardTitle>
                 <CardDescription>Urbano × rural</CardDescription>
               </div>
             </CardHeader>
-            <CardContent>
+            <CardContent className="flex flex-1 flex-col justify-center">
               <ListaBarras itens={soma(linhas, (l) => l.caracteristica, (l) => l.valor)} formato={(v) => fmtBRL(v, true)} colunaRotulo="5rem" />
             </CardContent>
           </Card>
-          <Card>
+          <Card className="xl:flex-1">
             <CardHeader>
               <div>
                 <CardTitle>Por área</CardTitle>
                 <CardDescription>Área responsável pelo serviço</CardDescription>
               </div>
             </CardHeader>
-            <CardContent>
+            <CardContent className="flex flex-1 flex-col justify-center">
               <ListaBarras itens={soma(linhas, (l) => l.area, (l) => l.valor)} formato={(v) => fmtBRL(v, true)} colunaRotulo="5.5rem" />
             </CardContent>
           </Card>

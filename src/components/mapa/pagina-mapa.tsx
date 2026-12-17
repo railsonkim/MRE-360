@@ -216,48 +216,48 @@ export function PaginaMapaCalor({ snowflake, backlog }: { snowflake: SinaisSnowf
         })}
       </section>
 
-      {/* Mapa e Top 15 lado a lado em partes iguais. O mapa ocupava 2/3 da largura e 560px
-          de altura; a pedido do usuário ficou com cerca de metade da área e o Top 15 cresceu. */}
-      <section className="grid items-start gap-4 xl:grid-cols-12">
-        <Card className="xl:col-span-6">
-          <CardHeader className="flex-wrap border-b pb-4">
-            <div>
-              <CardTitle>Regional {REGIONAL_NOME} · índice de risco por município</CardTitle>
-              <CardDescription>Modelo do Radar Equatorial: 50% volume + 50% intensidade por 10 mil habitantes</CardDescription>
+      {/* Mapa (com o detalhe do município selecionado logo abaixo) e Top 15 lado a lado, com a
+          mesma altura: o mapa estica para acompanhar a lista e, quando o detalhe abre e a coluna
+          da esquerda fica mais alta, as linhas do Top 15 é que crescem. Assim não sobra vão em
+          nenhum dos lados ao rolar, nem em tela baixa (sem coluna fixa/sticky). */}
+      <section className="grid gap-4 xl:grid-cols-12">
+        <div className="flex flex-col gap-4 xl:col-span-6">
+          <Card className="flex flex-col xl:flex-1">
+            <CardHeader className="flex-wrap border-b pb-4">
+              <div>
+                <CardTitle>Regional {REGIONAL_NOME} · índice de risco por município</CardTitle>
+                <CardDescription>Modelo do Radar Equatorial: 50% volume + 50% intensidade por 10 mil habitantes</CardDescription>
+              </div>
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Fontes">
+                {(Object.keys(FONTES) as Fonte[]).map((f) => (
+                  <button
+                    key={f}
+                    type="button"
+                    aria-pressed={fontes.has(f)}
+                    title={FONTES[f].detalhe}
+                    onClick={() => alternar(f)}
+                    className={cn(
+                      "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-caption transition-colors",
+                      fontes.has(f) ? "border-azul-700 bg-azul-50 font-medium text-azul-900" : "border-input text-muted-foreground hover:bg-muted",
+                    )}
+                  >
+                    {f !== "mre" && f !== "web" && <Database className="size-3" />}
+                    {FONTES[f].rotulo}
+                  </button>
+                ))}
+              </div>
+            </CardHeader>
+            {/* Mesma visão do BI "Mapa de Sinais por Município (Pará)": satélite, bolhas por nível e índice. */}
+            <div className="relative z-0 h-[420px] overflow-hidden rounded-b-lg sm:h-[480px] xl:h-auto xl:min-h-[480px] xl:flex-1">
+              <MapaLeaflet
+                riscos={riscos}
+                mostrarSemEvidencias={!nivelFiltro || nivelFiltro === "Sem Evidências"}
+                selecionado={municipioSel}
+                onSelecionar={(m) => setSel(m.chave)}
+              />
             </div>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Fontes">
-              {(Object.keys(FONTES) as Fonte[]).map((f) => (
-                <button
-                  key={f}
-                  type="button"
-                  aria-pressed={fontes.has(f)}
-                  title={FONTES[f].detalhe}
-                  onClick={() => alternar(f)}
-                  className={cn(
-                    "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-caption transition-colors",
-                    fontes.has(f) ? "border-azul-700 bg-azul-50 font-medium text-azul-900" : "border-input text-muted-foreground hover:bg-muted",
-                  )}
-                >
-                  {f !== "mre" && f !== "web" && <Database className="size-3" />}
-                  {FONTES[f].rotulo}
-                </button>
-              ))}
-            </div>
-          </CardHeader>
-          {/* Mesma visão do BI "Mapa de Sinais por Município (Pará)": satélite, bolhas por nível e índice. */}
-          <div className="relative z-0 h-[480px] overflow-hidden rounded-b-lg">
-            <MapaLeaflet
-              riscos={riscos}
-              mostrarSemEvidencias={!nivelFiltro || nivelFiltro === "Sem Evidências"}
-              selecionado={municipioSel}
-              onSelecionar={(m) => setSel(m.chave)}
-            />
-          </div>
-        </Card>
+          </Card>
 
-        {/* Coluna lateral só fica fixa se couber na janela; em tela baixa (notebook, zoom 150%)
-            ela rola junto com a página, senão o fim dela ficava escondido. */}
-        <div className="space-y-4 xl:top-20 xl:col-span-6 xl:[@media(min-height:820px)]:sticky">
           {municipioSel && (
             <Card>
               <CardHeader className="border-b pb-4">
@@ -270,12 +270,12 @@ export function PaginaMapaCalor({ snowflake, backlog }: { snowflake: SinaisSnowf
                   </CardDescription>
                 </div>
                 <div className="flex items-center gap-1">
-                <Button variant="outline" size="sm" onClick={() => setPopup(municipioSel.chave)}>
-                  Ver detalhes
-                </Button>
-                <Button variant="ghost" size="icon-sm" aria-label="Fechar detalhe" onClick={() => setSel("")}>
-                  <X />
-                </Button>
+                  <Button variant="outline" size="sm" onClick={() => setPopup(municipioSel.chave)}>
+                    Ver detalhes
+                  </Button>
+                  <Button variant="ghost" size="icon-sm" aria-label="Fechar detalhe" onClick={() => setSel("")}>
+                    <X />
+                  </Button>
                 </div>
               </CardHeader>
               <CardContent className="space-y-3 pt-4">
@@ -306,38 +306,38 @@ export function PaginaMapaCalor({ snowflake, backlog }: { snowflake: SinaisSnowf
               </CardContent>
             </Card>
           )}
-
-          <Card>
-            <CardHeader className="border-b pb-4">
-              <div>
-                <CardTitle>Top 15 ofensores</CardTitle>
-                <CardDescription>Maiores índices com as fontes e filtros atuais</CardDescription>
-              </div>
-            </CardHeader>
-            <ol className="divide-y">
-              {riscos.slice(0, 15).map((r, i) => {
-                const { Icone } = NIVEL_UI[r.nivel];
-                return (
-                  <li key={r.municipio.chave}>
-                    <button
-                      type="button"
-                      title="Clique para ver os detalhes"
-                      onClick={() => abrir(r.municipio.chave)}
-                      className={cn("flex h-12 w-full items-center gap-3 px-5 text-left text-title hover:bg-muted/60", sel === r.municipio.chave && "bg-azul-50")}
-                    >
-                      <span className="w-6 text-body text-subtle-foreground tabular">{i + 1}</span>
-                      <Icone className="size-4" style={{ color: COR_NIVEL[r.nivel] }} aria-label={r.nivel} />
-                      <span className="flex-1 truncate">{r.municipio.nome}</span>
-                      <span className="text-body text-muted-foreground tabular">{r.sinais} sinais</span>
-                      <span className="w-10 text-right text-title font-semibold tabular">{r.indice}</span>
-                    </button>
-                  </li>
-                );
-              })}
-              {riscos.length === 0 && <li className="px-5 py-8 text-center text-caption text-muted-foreground">Nenhum município com sinais neste filtro.</li>}
-            </ol>
-          </Card>
         </div>
+
+        <Card className="flex flex-col xl:col-span-6">
+          <CardHeader className="border-b pb-4">
+            <div>
+              <CardTitle>Top 15 ofensores</CardTitle>
+              <CardDescription>Maiores índices com as fontes e filtros atuais</CardDescription>
+            </div>
+          </CardHeader>
+          <ol className="flex flex-1 flex-col divide-y">
+            {riscos.slice(0, 15).map((r, i) => {
+              const { Icone } = NIVEL_UI[r.nivel];
+              return (
+                <li key={r.municipio.chave} className="flex max-h-20 flex-1">
+                  <button
+                    type="button"
+                    title="Clique para ver os detalhes"
+                    onClick={() => abrir(r.municipio.chave)}
+                    className={cn("flex min-h-12 w-full items-center gap-3 px-5 text-left text-title hover:bg-muted/60", sel === r.municipio.chave && "bg-azul-50")}
+                  >
+                    <span className="w-6 text-body text-subtle-foreground tabular">{i + 1}</span>
+                    <Icone className="size-4" style={{ color: COR_NIVEL[r.nivel] }} aria-label={r.nivel} />
+                    <span className="flex-1 truncate">{r.municipio.nome}</span>
+                    <span className="text-body text-muted-foreground tabular">{r.sinais} sinais</span>
+                    <span className="w-10 text-right text-title font-semibold tabular">{r.indice}</span>
+                  </button>
+                </li>
+              );
+            })}
+            {riscos.length === 0 && <li className="px-5 py-8 text-center text-caption text-muted-foreground">Nenhum município com sinais neste filtro.</li>}
+          </ol>
+        </Card>
       </section>
 
       <Card>

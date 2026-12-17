@@ -279,7 +279,8 @@ export function AnaliseFechados({ servico, dados, backlog }: { servico: string; 
               <CardDescription>Fechados e percentual fora do prazo por mês · clique para detalhar</CardDescription>
             </div>
           </CardHeader>
-          <Table>
+          {/* A tabela estica até a altura da lista de municípios ao lado, sem vão no pé do cartão. */}
+          <Table containerClassName="xl:flex-1" className="xl:h-full">
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <TableHead>Mês</TableHead>

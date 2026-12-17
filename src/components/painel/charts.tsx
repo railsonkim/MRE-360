@@ -80,7 +80,7 @@ export function DemandasPorOrigem() {
   const max = Math.max(...ORIGENS.map((o) => o.total));
   const total = ORIGENS.reduce((a, o) => a + o.total, 0);
   return (
-    <ul className="space-y-2">
+    <ul className="flex flex-1 flex-col justify-between gap-2">
       {ORIGENS.map((o) => (
         <li key={o.nome} className="group grid grid-cols-[9.5rem_1fr_2.5rem] items-center gap-3 text-body" title={`${o.nome}: ${o.total} (${pct(o.total, total)})`}>
           <span className="truncate text-muted-foreground group-hover:text-foreground">{o.nome}</span>
