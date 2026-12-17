@@ -5,14 +5,12 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import {
   ArrowRightLeft,
-  BarChart3,
   Bell,
   ClipboardCheck,
   Layers,
   ChevronRight,
   CircleHelp,
   ExternalLink,
-  FileText,
   Flame,
   Kanban,
   LayoutDashboard,
@@ -20,7 +18,6 @@ import {
   PanelLeftOpen,
   PlusCircle,
   Search,
-  Settings,
   type LucideIcon,
 } from "lucide-react";
 import { SairCompacto, UsuarioSessao } from "@/components/auth/usuario-sessao";
@@ -56,9 +53,6 @@ const GRUPOS: { titulo: string; itens: Item[] }[] = [
       { rotulo: "Mapa de calor", icone: Flame, href: "/mapa-de-calor" },
       { rotulo: "Anexo IV · Compensação", icone: ClipboardCheck, href: "/anexo-iv/compensacao" },
       { rotulo: "Anexo IV · Backlog", icone: Layers, href: "/anexo-iv/backlog" },
-      { rotulo: "Indicadores", icone: BarChart3, href: "#indicadores" },
-      { rotulo: "Relatórios", icone: FileText, href: "#relatorios" },
-      { rotulo: "Cadastros e parâmetros", icone: Settings, href: "#cadastros" },
     ],
   },
 ];
@@ -252,7 +246,7 @@ function BarraSuperior({ trilha }: { trilha: string[] }) {
       </div>
       {/* Navegação compacta (telas pequenas) */}
       <nav className="flex gap-1 overflow-x-auto border-t px-4 py-2 lg:hidden">
-        {TODOS.filter((i) => i.externo || i.href.startsWith("/")).map((item) => {
+        {TODOS.map((item) => {
           const { rotulo, icone: Icone, href } = item;
           return (
             <LinkItem
