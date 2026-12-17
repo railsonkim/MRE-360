@@ -3,7 +3,10 @@
 import { useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { ExtrairBase } from "@/components/extrair-base";
 import { Campo, Campos, linhaClicavel, Modal, Vazio } from "@/components/popup-detalhes";
+import { base as criarBase } from "@/lib/exportar";
 import { MUNICIPIO_POR_CHAVE } from "@/lib/radar";
 import type { LinhaBacklog } from "@/lib/tipos-snowflake";
 import { cn } from "@/lib/utils";
@@ -101,9 +104,75 @@ export type Grupo = {
   /** notas pendentes por trás da linha; clicar abre o detalhe da nota */
   notas?: LinhaBacklog[];
   tituloNotas?: string;
+  /** abre a lista já filtrada nas notas fora do prazo (ex.: clique em "213 fora") */
+  soFora?: boolean;
+  /** nome do arquivo do botão Extrair base (sem extensão) */
+  arquivo?: string;
 };
 
 const LIMITE_NOTAS = 100;
+
+/** Colunas do CSV de notas pendentes (mesmas do Extrair base do Backlog). */
+export function baseNotas(nome: string, arquivo: string, notas: LinhaBacklog[], dataBase: string) {
+  return criarBase(nome, arquivo, notas, [
+    { titulo: "Nota", valor: (l) => l.nota },
+    { titulo: "Município", valor: (l) => nomeMunicipio(l.municipio) },
+    { titulo: "Serviço", valor: (l) => l.servico },
+    { titulo: "Grupo", valor: (l) => l.grupo },
+    { titulo: "Status CCS", valor: (l) => l.statusCcs },
+    { titulo: "Gerência", valor: (l) => l.gerencia },
+    { titulo: "Obra", valor: (l) => l.obra },
+    { titulo: "Manutenção", valor: (l) => l.manutencao },
+    { titulo: "Medida pendente", valor: (l) => l.medida },
+    { titulo: "Carteira", valor: (l) => l.carteira },
+    { titulo: "Giro", valor: (l) => l.giro },
+    { titulo: "Abertura", valor: (l) => l.abertura },
+    { titulo: "Prazo", valor: (l) => l.prazo },
+    { titulo: "Situação do prazo", valor: (l) => situacaoNota(l, dataBase).rotulo },
+    { titulo: "Fora do prazo", valor: (l) => l.foraPrazo },
+    { titulo: "Dias de atraso", valor: (l) => l.diasAtraso },
+    { titulo: "Valor da multa (R$)", valor: (l) => l.valorMulta },
+  ]);
+}
+
+const arquivoDe = (t: string) =>
+  t
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 60);
+
+/**
+ * Grupo pronto para uma visão agregada (barra, cartão, faixa…): resumo com quantidade,
+ * fora do prazo, multa e % fora, e a lista das notas que formam o número clicado.
+ */
+export function grupoDeNotas(
+  titulo: string,
+  notas: LinhaBacklog[],
+  { visao, soFora, quebras }: { visao?: string; soFora?: boolean; quebras?: Quebra[] } = {},
+): Grupo {
+  const fora = notas.filter((n) => n.foraPrazo);
+  const multa = fora.reduce((a, n) => a + n.valorMulta, 0);
+  return {
+    titulo,
+    sobretitulo: visao ? <span className="text-caption font-semibold text-azul-800">{visao}</span> : undefined,
+    resumo: [
+      { rotulo: "Notas", valor: fmt(notas.length) },
+      { rotulo: "Fora do prazo", valor: fmt(fora.length), tom: fora.length ? "text-destructive" : undefined },
+      { rotulo: "Multa potencial", valor: fmtBRL(multa, true), tom: multa ? "text-destructive" : undefined },
+      { rotulo: "% fora", valor: fmtPct(notas.length ? (fora.length / notas.length) * 100 : 0) },
+    ],
+    quebras,
+    notas,
+    tituloNotas: "Notas",
+    soFora,
+    arquivo: `notas-${arquivoDe(`${visao ? `${visao} ` : ""}${titulo}`)}`,
+  };
+}
+
+type Filtro = "todas" | "fora" | "prazo";
 
 /**
  * Popup de uma linha agregada (município, mês, giro…): resumo, composição e a lista
@@ -111,6 +180,16 @@ const LIMITE_NOTAS = 100;
  */
 export function PopupGrupo({ grupo, dataBase, onFechar }: { grupo: Grupo | null; dataBase: string; onFechar: () => void }) {
   const [nota, setNota] = useState<LinhaBacklog | null>(null);
+  const [filtro, setFiltro] = useState<Filtro>("todas");
+  const [limite, setLimite] = useState(LIMITE_NOTAS);
+  // Novo grupo aberto: volta para a lista, no filtro pedido pela visão clicada.
+  const [anterior, setAnterior] = useState<Grupo | null>(null);
+  if (grupo !== anterior) {
+    setAnterior(grupo);
+    setNota(null);
+    setFiltro(grupo?.soFora ? "fora" : "todas");
+    setLimite(LIMITE_NOTAS);
+  }
   const fechar = () => {
     setNota(null);
     onFechar();
@@ -135,7 +214,15 @@ export function PopupGrupo({ grupo, dataBase, onFechar }: { grupo: Grupo | null;
       </Modal>
     );
 
-  const notas = [...(grupo.notas ?? [])].sort((a, b) => Number(b.foraPrazo) - Number(a.foraPrazo) || b.valorMulta - a.valorMulta);
+  const todas = [...(grupo.notas ?? [])].sort((a, b) => Number(b.foraPrazo) - Number(a.foraPrazo) || b.valorMulta - a.valorMulta);
+  const qtdFora = todas.filter((n) => n.foraPrazo).length;
+  const notas = filtro === "fora" ? todas.filter((n) => n.foraPrazo) : filtro === "prazo" ? todas.filter((n) => !n.foraPrazo) : todas;
+  const rotuloFiltro = { todas: "", fora: " · fora do prazo", prazo: " · no prazo" }[filtro];
+  const opcoes: { id: Filtro; rotulo: string; qtd: number }[] = [
+    { id: "todas", rotulo: "Todas", qtd: todas.length },
+    { id: "fora", rotulo: "Fora do prazo", qtd: qtdFora },
+    { id: "prazo", rotulo: "No prazo", qtd: todas.length - qtdFora },
+  ];
   return (
     <Modal aberto onFechar={fechar} largura="max-w-2xl" titulo={grupo.titulo} sobretitulo={grupo.sobretitulo}>
       {grupo.resumo && (
@@ -182,35 +269,72 @@ export function PopupGrupo({ grupo, dataBase, onFechar }: { grupo: Grupo | null;
       {grupo.extra}
       {grupo.notas && (
         <div>
-          <div className="mb-1.5 flex items-baseline justify-between text-caption">
-            <span className="font-medium text-muted-foreground">{grupo.tituloNotas ?? "Notas pendentes"}</span>
-            <span className="text-muted-foreground tabular">
-              {notas.length > LIMITE_NOTAS ? `mostrando ${LIMITE_NOTAS} de ${fmt(notas.length)}` : `${fmt(notas.length)} notas`}
-            </span>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrar notas">
+              <span className="mr-1 text-caption font-medium text-muted-foreground">{grupo.tituloNotas ?? "Notas pendentes"}</span>
+              {opcoes.map((o) => (
+                <button
+                  key={o.id}
+                  type="button"
+                  aria-pressed={filtro === o.id}
+                  onClick={() => {
+                    setFiltro(o.id);
+                    setLimite(LIMITE_NOTAS);
+                  }}
+                  className={cn(
+                    "h-7 rounded-full border px-2.5 text-caption font-medium transition-colors",
+                    filtro === o.id
+                      ? o.id === "fora"
+                        ? "border-destructive bg-destructive text-white"
+                        : "border-primary bg-primary text-primary-foreground"
+                      : "bg-card text-foreground hover:bg-muted",
+                  )}
+                >
+                  {o.rotulo} <span className="tabular opacity-80">{fmt(o.qtd)}</span>
+                </button>
+              ))}
+            </div>
+            <ExtrairBase
+              size="sm"
+              bases={() => [baseNotas(`${grupo.titulo}${rotuloFiltro}`, `${grupo.arquivo ?? "notas"}${filtro === "todas" ? "" : `-${filtro}`}`, notas, dataBase)]}
+            />
           </div>
           {notas.length ? (
-            <ul className="divide-y rounded-md border">
-              {notas.slice(0, LIMITE_NOTAS).map((n) => {
-                const s = situacaoNota(n, dataBase);
-                const p = linhaClicavel(() => setNota(n), `Ver detalhes da nota ${n.nota}`);
-                return (
-                  <li key={n.nota} {...p} className={cn(p.className, "grid grid-cols-[1fr_auto] items-center gap-3 px-3 py-2 hover:bg-muted/50")}>
-                    <span className="min-w-0">
-                      <span className="block text-caption font-semibold text-azul-800 tabular">
-                        {n.nota} <span className="font-normal text-muted-foreground">· {nomeMunicipio(n.municipio)}</span>
+            <>
+              <ul className="divide-y rounded-md border">
+                {notas.slice(0, limite).map((n, i) => {
+                  const s = situacaoNota(n, dataBase);
+                  const p = linhaClicavel(() => setNota(n), `Ver detalhes da nota ${n.nota}`);
+                  return (
+                    <li key={`${n.nota}-${i}`} {...p} className={cn(p.className, "grid grid-cols-[1fr_auto] items-center gap-3 px-3 py-2 hover:bg-muted/50")}>
+                      <span className="min-w-0">
+                        <span className="block text-caption font-semibold text-azul-800 tabular">
+                          {n.nota} <span className="font-normal text-muted-foreground">· {nomeMunicipio(n.municipio)} · {n.statusCcs}</span>
+                        </span>
+                        <span className="block truncate text-body" title={n.servico}>{n.servico}</span>
+                        {n.medida && <span className="block truncate text-caption text-muted-foreground" title={n.medida}>{n.medida}</span>}
                       </span>
-                      <span className="block truncate text-body" title={n.servico}>{n.servico}</span>
-                    </span>
-                    <span className="text-right">
-                      <Badge variant={s.variant}>{s.rotulo}</Badge>
-                      <span className="mt-0.5 block text-caption font-medium tabular">{fmtBRL(n.valorMulta)}</span>
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
+                      <span className="text-right">
+                        <Badge variant={s.variant}>{n.foraPrazo && n.diasAtraso > 0 ? `${s.rotulo} · ${fmt(n.diasAtraso)} d` : s.rotulo}</Badge>
+                        <span className="mt-0.5 block text-caption font-medium tabular">{fmtBRL(n.valorMulta)}</span>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className="mt-2 flex items-center justify-between gap-2 text-caption text-muted-foreground">
+                <span className="tabular">
+                  Mostrando {fmt(Math.min(limite, notas.length))} de {fmt(notas.length)} · clique numa nota para ver todos os detalhes
+                </span>
+                {notas.length > limite && (
+                  <Button variant="outline" size="sm" onClick={() => setLimite((l) => l + 200)}>
+                    Mostrar mais {fmt(Math.min(200, notas.length - limite))}
+                  </Button>
+                )}
+              </div>
+            </>
           ) : (
-            <p className="rounded-md bg-muted/60 px-3 py-4 text-center text-caption text-muted-foreground">Nenhuma nota pendente.</p>
+            <p className="rounded-md bg-muted/60 px-3 py-4 text-center text-caption text-muted-foreground">Nenhuma nota neste filtro.</p>
           )}
         </div>
       )}

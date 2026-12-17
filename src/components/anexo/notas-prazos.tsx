@@ -14,7 +14,7 @@ import { ExtrairBase } from "@/components/extrair-base";
 import { base } from "@/lib/exportar";
 import { linhaClicavel } from "@/components/popup-detalhes";
 import { fmt, fmtBRL, fmtPct, Indicador, ListaBarras, soma } from "./kit";
-import { PopupGrupo, PopupNota, type Grupo } from "./popup-nota";
+import { grupoDeNotas, PopupGrupo, PopupNota, type Grupo } from "./popup-nota";
 
 type Nota = {
   nota: string;
@@ -103,6 +103,8 @@ export function PaginaNotasPrazos({ dados }: { dados: DadosBacklog }) {
   const [notaAberta, setNotaAberta] = useState<LinhaBacklog | null>(null);
   const [grupo, setGrupo] = useState<Grupo | null>(null);
   const abrirNota = (n: Nota) => setNotaAberta(n as LinhaBacklog);
+  /** Abre a lista das notas por trás de um número (cartão, barra). */
+  const abrir = (visao: string, titulo: string, ns: Nota[], soFora = false) => setGrupo(grupoDeNotas(titulo, ns as LinhaBacklog[], { visao, soFora }));
 
   const notas = useMemo(() => {
     const q = busca.trim().toLowerCase();
@@ -211,10 +213,10 @@ export function PaginaNotasPrazos({ dados }: { dados: DadosBacklog }) {
       )}
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Indicador rotulo="Vencendo hoje" valor={fmt(hoje.length)} detalhe={`${fmtBRL(hoje.reduce((a, n) => a + n.valorMulta, 0), true)} em multa a vencer`} Icone={CalendarClock} tom={hoje.length ? "atencao" : "sucesso"} />
-        <Indicador rotulo="Fora do prazo" valor={fmt(fora.length)} detalhe={`${fmtBRL(fora.reduce((a, n) => a + n.valorMulta, 0), true)} em multa`} Icone={AlarmClock} tom={fora.length ? "critico" : "sucesso"} />
-        <Indicador rotulo="A vencer" valor={fmt(aVencer.length)} detalhe={`${fmt(prox.length)} nos próximos 5 dias`} Icone={CalendarDays} />
-        <Indicador rotulo="Total de notas" valor={fmt(notas.length)} detalhe={`${fmtPct(notas.length ? (fora.length / notas.length) * 100 : 0)} fora do prazo`} Icone={FileText} />
+        <Indicador rotulo="Vencendo hoje" valor={fmt(hoje.length)} detalhe={`${fmtBRL(hoje.reduce((a, n) => a + n.valorMulta, 0), true)} em multa a vencer`} Icone={CalendarClock} tom={hoje.length ? "atencao" : "sucesso"} onAbrir={() => abrir("Indicador", "Vencendo hoje", hoje)} />
+        <Indicador rotulo="Fora do prazo" valor={fmt(fora.length)} detalhe={`${fmtBRL(fora.reduce((a, n) => a + n.valorMulta, 0), true)} em multa`} Icone={AlarmClock} tom={fora.length ? "critico" : "sucesso"} onAbrir={() => abrir("Indicador", "Fora do prazo", notas, true)} />
+        <Indicador rotulo="A vencer" valor={fmt(aVencer.length)} detalhe={`${fmt(prox.length)} nos próximos 5 dias`} Icone={CalendarDays} onAbrir={() => abrir("Indicador", "A vencer", aVencer)} />
+        <Indicador rotulo="Total de notas" valor={fmt(notas.length)} detalhe={`${fmtPct(notas.length ? (fora.length / notas.length) * 100 : 0)} fora do prazo`} Icone={FileText} onAbrir={() => abrir("Indicador", "Total de notas", notas)} />
       </section>
 
       <section className="grid gap-4 xl:grid-cols-2">
@@ -226,7 +228,12 @@ export function PaginaNotasPrazos({ dados }: { dados: DadosBacklog }) {
             </div>
           </CardHeader>
           <CardContent>
-            <ListaBarras itens={porCarteira} colunaRotulo="9rem" />
+            <ListaBarras
+              itens={porCarteira.map((c) => ({ ...c, detalhe: `${fmt(fora.filter((n) => (n.carteira ?? SEM_CARTEIRA) === c.chave).length)} fora` }))}
+              colunaRotulo="9rem"
+              detalheFora
+              onAbrir={(i, soFora) => abrir("Quantidade por carteira", i.chave, notas.filter((n) => (n.carteira ?? SEM_CARTEIRA) === i.chave), soFora)}
+            />
           </CardContent>
         </Card>
         <Card>
@@ -238,7 +245,8 @@ export function PaginaNotasPrazos({ dados }: { dados: DadosBacklog }) {
           </CardHeader>
           <CardContent>
             <ListaBarras
-              itens={top10.map((n) => ({ chave: `${n.nota} · ${nomeMunicipio(n.municipio)}`, valor: n.valorMulta, detalhe: n.foraPrazo ? "fora" : "a vencer" }))}
+              itens={top10.map((n, i) => ({ chave: `${n.nota} · ${nomeMunicipio(n.municipio)}`, id: String(i), valor: n.valorMulta, detalhe: n.foraPrazo ? "fora" : "a vencer" }))}
+              onAbrir={(i) => abrirNota(top10[Number(i.id)])}
               formato={(v) => fmtBRL(v)}
               colunaRotulo="15rem"
               tom="bg-destructive"
