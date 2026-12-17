@@ -115,6 +115,25 @@ export function AnaliseFechados({ servico, dados, backlog }: { servico: string; 
       }),
     });
   };
+  const abrirServico = (r: (typeof porServico)[number]) => {
+    const ls = linhas.filter((l) => l.servico === r.chave);
+    const f = faixa(r.pct);
+    setGrupo({
+      titulo: r.chave,
+      sobretitulo: (
+        <Badge variant={f.variant}>
+          <f.Icone /> {f.rotulo}
+        </Badge>
+      ),
+      resumo: resumoDe(r.total, r.fora),
+      quebras: [quebra("Por município", ls, (l) => nomeMun(l.municipio)), quebra("Por mês", ls, (l) => l.mes, "chave", rotuloMes)],
+      ...(backlog && {
+        tituloNotas: "Pendentes hoje deste serviço",
+        notas: backlog.linhas.filter((n) => MUNICIPIO_POR_CHAVE.has(n.municipio) && n.servico === r.chave),
+        arquivo: "notas-pendentes-servico",
+      }),
+    });
+  };
   const abrirMes = (r: (typeof porMes)[number]) => {
     const ls = linhas.filter((l) => l.mes === r.chave);
     setGrupo({
@@ -189,7 +208,11 @@ export function AnaliseFechados({ servico, dados, backlog }: { servico: string; 
               {porServico.map((s) => {
                 const f = faixa(s.pct);
                 return (
-                  <li key={s.chave} className="grid grid-cols-[1fr_6rem_3.5rem] items-center gap-3 py-2.5 text-body" title={`${s.chave}: ${fmt(s.fora)} de ${fmt(s.total)}`}>
+                  <li
+                    key={s.chave}
+                    {...linhaClicavel(() => abrirServico(s), `Ver detalhes de ${s.chave}`, "-mx-2 grid grid-cols-[1fr_6rem_3.5rem] items-center gap-3 rounded-md px-2 py-2.5 text-body hover:bg-muted/70")}
+                    title={`${s.chave}: ${fmt(s.fora)} de ${fmt(s.total)} · clique para detalhar`}
+                  >
                     <span className="truncate">{s.chave}</span>
                     <Progress value={(s.pct / 20) * 100} tone={f.tone} marker={(LIMITE_CRITICO / 20) * 100} />
                     <span className="text-right font-medium tabular">{fmtPct(s.pct)}</span>

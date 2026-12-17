@@ -104,7 +104,7 @@ export const Vazio = () => <span className="font-normal text-subtle-foreground">
  * Props para deixar uma linha de tabela (ou item de lista) clicável e acessível pelo teclado:
  * cursor de mão, foco com Tab, Enter/Espaço abrem os detalhes.
  */
-export function linhaClicavel(abrir: () => void, rotulo?: string) {
+export function linhaClicavel(abrir: () => void, rotulo?: string, className?: string) {
   return {
     tabIndex: 0,
     title: rotulo ?? "Clique para ver os detalhes",
@@ -116,6 +116,6 @@ export function linhaClicavel(abrir: () => void, rotulo?: string) {
         abrir();
       }
     },
-    className: "cursor-pointer outline-none focus-visible:bg-azul-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+    className: cn("cursor-pointer outline-none focus-visible:bg-azul-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", className),
   };
 }

@@ -14,22 +14,9 @@ import { ExtrairBase } from "@/components/extrair-base";
 import { base as criarBase } from "@/lib/exportar";
 import { linhaClicavel } from "@/components/popup-detalhes";
 import { fmt, fmtBRL, fmtPct, Indicador, ListaBarras, soma } from "./kit";
-import { PopupNota } from "./popup-nota";
+import { grupoDeNotas, PopupGrupo, PopupNota, type Grupo } from "./popup-nota";
 
-type Linha = {
-  nota: string;
-  municipio: string;
-  servico: string;
-  statusCcs: string;
-  obra: boolean;
-  grupo: string;
-  gerencia: string;
-  manutencao: boolean;
-  medida: string | null;
-  foraPrazo: boolean;
-  diasAtraso: number;
-  valorMulta: number;
-};
+type Linha = LinhaBacklog;
 
 const FAIXAS = [
   { rotulo: "No prazo", teste: (d: number) => d <= 0, cor: "bg-success" },
@@ -44,7 +31,7 @@ const nomeMunicipio = (chave: string) => MUNICIPIO_POR_CHAVE.get(chave)?.nome ??
 const contar = (linhas: Linha[], chave: (l: Linha) => string) => soma(linhas, chave, () => 1);
 
 export function PaginaBacklog({ dados }: { dados: DadosBacklog }) {
-  const BRUTO = dados as unknown as { geradoEm: string | null; exemplo: boolean; linhas: Linha[] };
+  const BRUTO = dados;
   const { LINHAS, SERVICOS, STATUS } = useMemo(() => {
     // Somente Regional Sul
     const LINHAS = BRUTO.linhas.filter((l) => MUNICIPIO_POR_CHAVE.has(l.municipio));
@@ -55,6 +42,9 @@ export function PaginaBacklog({ dados }: { dados: DadosBacklog }) {
   const [municipio, setMunicipio] = useState("");
   const [statusSel, setStatusSel] = useState<string[]>([]);
   const [notaAberta, setNotaAberta] = useState<LinhaBacklog | null>(null);
+  const [grupo, setGrupo] = useState<Grupo | null>(null);
+  /** Abre a lista das notas por trás de um número (barra, cartão, faixa). */
+  const abrir = (visao: string, titulo: string, notas: Linha[], soFora = false) => setGrupo(grupoDeNotas(titulo, notas, { visao, soFora }));
   // base: filtros de serviço/município; o bloco de status usa a base para continuar mostrando todos os status
   const base = LINHAS.filter((l) => (!servico || l.servico === servico) && (!municipio || l.municipio === municipio));
   const linhas = base.filter((l) => !statusSel.length || statusSel.includes(l.statusCcs));
@@ -84,7 +74,10 @@ export function PaginaBacklog({ dados }: { dados: DadosBacklog }) {
 
   const medidas = contar(linhas, (l) => l.medida ?? SEM_MEDIDA);
 
-  const faixas = FAIXAS.map((f) => ({ ...f, qtd: linhas.filter((l) => f.teste(l.foraPrazo ? Math.max(l.diasAtraso, 1) : 0)).length }));
+  const faixas = FAIXAS.map((f) => {
+    const notas = linhas.filter((l) => f.teste(l.foraPrazo ? Math.max(l.diasAtraso, 1) : 0));
+    return { ...f, notas, qtd: notas.length };
+  });
 
   return (
     <>
@@ -110,7 +103,7 @@ export function PaginaBacklog({ dados }: { dados: DadosBacklog }) {
             </Select>
             <ExtrairBase
               bases={() => [
-                criarBase("Backlog do Anexo IV", "anexo-iv-backlog", linhas as unknown as LinhaBacklog[], [
+                criarBase("Backlog do Anexo IV", "anexo-iv-backlog", linhas, [
                   { titulo: "Nota", valor: (l) => l.nota },
                   { titulo: "Município", valor: (l) => nomeMunicipio(l.municipio) },
                   { titulo: "Serviço", valor: (l) => l.servico },
@@ -172,23 +165,25 @@ export function PaginaBacklog({ dados }: { dados: DadosBacklog }) {
       )}
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        <Indicador rotulo="Backlog total" valor={fmt(linhas.length)} detalhe="serviços pendentes" Icone={Inbox} />
+        <Indicador rotulo="Backlog total" valor={fmt(linhas.length)} detalhe="serviços pendentes" Icone={Inbox} onAbrir={() => abrir("Indicador", "Backlog total", linhas)} />
         <Indicador
           rotulo="Fora do prazo"
           valor={fmt(fora.length)}
           detalhe={`${fmtPct(linhas.length ? (fora.length / linhas.length) * 100 : 0)} do backlog`}
           Icone={AlarmClock}
           tom={fora.length ? "critico" : "sucesso"}
+          onAbrir={() => abrir("Indicador", "Fora do prazo", linhas, true)}
         />
-        <Indicador rotulo="Multa potencial" valor={fmtBRL(multa, true)} detalhe="serviços fora do prazo" Icone={Banknote} tom={multa ? "critico" : "sucesso"} />
+        <Indicador rotulo="Multa potencial" valor={fmtBRL(multa, true)} detalhe="serviços fora do prazo" Icone={Banknote} tom={multa ? "critico" : "sucesso"} onAbrir={() => abrir("Indicador", "Multa potencial", linhas, true)} />
         <Indicador
           rotulo="Com obra"
           valor={fmt(comObra.length)}
           detalhe={`${fmt(comObra.filter((l) => l.foraPrazo).length)} fora do prazo`}
           Icone={Construction}
           tom="atencao"
+          onAbrir={() => abrir("Indicador", "Com obra", comObra)}
         />
-        <Indicador rotulo="Atraso médio" valor={`${atrasoMedio.toFixed(1).replace(".", ",")} dias`} detalhe="entre os fora do prazo" Icone={Hourglass} tom="atencao" />
+        <Indicador rotulo="Atraso médio" valor={`${atrasoMedio.toFixed(1).replace(".", ",")} dias`} detalhe="entre os fora do prazo" Icone={Hourglass} tom="atencao" onAbrir={() => abrir("Indicador", "Atraso médio", linhas, true)} />
       </section>
 
       <section className="grid gap-4 xl:grid-cols-12">
@@ -204,12 +199,16 @@ export function PaginaBacklog({ dados }: { dados: DadosBacklog }) {
             </div>
           </CardHeader>
           <CardContent>
-            <ul className="space-y-2">
+            <ul className="-mx-2 space-y-0.5">
               {obrasPorServico.map((s) => (
                 <li
                   key={s.servico}
-                  className="group grid grid-cols-[minmax(0,8rem)_1fr_auto] sm:grid-cols-[16rem_1fr_auto] items-center gap-3 text-body"
-                  title={`${s.servico}: ${s.com} com obra · ${s.sem} sem obra`}
+                  {...linhaClicavel(
+                    () => abrir("Backlog com obras", s.servico, linhas.filter((l) => l.servico === s.servico && l.obra)),
+                    `${s.servico}: ver as notas com obra`,
+                    "group grid grid-cols-[minmax(0,8rem)_1fr_auto] sm:grid-cols-[16rem_1fr_auto] items-center gap-3 rounded-md px-2 py-1 text-body hover:bg-muted/70",
+                  )}
+                  title={`${s.servico}: ${s.com} com obra · ${s.sem} sem obra · clique para ver as notas com obra`}
                 >
                   <span className="truncate text-muted-foreground group-hover:text-foreground">{s.servico}</span>
                   <span className="flex h-4 gap-0.5">
@@ -218,7 +217,17 @@ export function PaginaBacklog({ dados }: { dados: DadosBacklog }) {
                   </span>
                   <span className="text-right font-medium tabular">
                     {fmt(s.com)}
-                    <span className="ml-1 text-caption font-normal text-muted-foreground">/ {fmt(s.com + s.sem)}</span>
+                    <button
+                      type="button"
+                      title={`${s.servico}: ver todas as notas (com e sem obra)`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        abrir("Backlog por serviço", s.servico, linhas.filter((l) => l.servico === s.servico));
+                      }}
+                      className="ml-1 text-caption font-normal text-muted-foreground hover:text-foreground hover:underline"
+                    >
+                      / {fmt(s.com + s.sem)}
+                    </button>
                   </span>
                 </li>
               ))}
@@ -234,14 +243,32 @@ export function PaginaBacklog({ dados }: { dados: DadosBacklog }) {
             </div>
           </CardHeader>
           <CardContent>
-            <ul className="space-y-3">
+            <ul className="-mx-2 space-y-1">
               {status.map((s) => (
-                <li key={s.chave} className={statusSel.length && !statusSel.includes(s.chave) ? "opacity-40" : ""} title={`${s.chave}: ${s.valor} pendentes, ${s.fora} fora do prazo`}>
+                <li
+                  key={s.chave}
+                  {...linhaClicavel(
+                    () => abrir("Status CCS", s.chave, base.filter((l) => l.statusCcs === s.chave)),
+                    `${s.chave}: ver as notas`,
+                    `rounded-md px-2 py-1 hover:bg-muted/70 ${statusSel.length && !statusSel.includes(s.chave) ? "opacity-40" : ""}`,
+                  )}
+                  title={`${s.chave}: ${s.valor} pendentes, ${s.fora} fora do prazo · clique para ver as notas`}
+                >
                   <div className="flex items-baseline justify-between text-body">
                     <span>{s.chave}</span>
                     <span className="tabular">
                       <span className="font-medium">{fmt(s.valor)}</span>
-                      <span className="ml-2 text-caption text-destructive">{fmt(s.fora)} fora</span>
+                      <button
+                        type="button"
+                        title={`${s.chave}: ver só as notas fora do prazo`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          abrir("Status CCS", s.chave, base.filter((l) => l.statusCcs === s.chave), true);
+                        }}
+                        className="ml-2 text-caption text-destructive hover:underline"
+                      >
+                        {fmt(s.fora)} fora
+                      </button>
                     </span>
                   </div>
                   <div className="mt-1 flex h-2 gap-0.5 overflow-hidden rounded-full bg-muted">
@@ -270,9 +297,10 @@ export function PaginaBacklog({ dados }: { dados: DadosBacklog }) {
           <CardContent>
             <ListaBarras
               itens={[
-                { chave: "Fora do prazo (FP)", valor: fora.length },
-                { chave: "No prazo (NP)", valor: linhas.length - fora.length },
+                { chave: "Fora do prazo (FP)", valor: fora.length, id: "fp" },
+                { chave: "No prazo (NP)", valor: linhas.length - fora.length, id: "np" },
               ]}
+              onAbrir={(i) => abrir("Status do prazo", i.chave, i.id === "fp" ? fora : linhas.filter((l) => !l.foraPrazo))}
               colunaRotulo="10rem"
               tom="bg-azul-700"
             />
@@ -291,6 +319,8 @@ export function PaginaBacklog({ dados }: { dados: DadosBacklog }) {
             <ListaBarras
               itens={medidas.map((m) => ({ ...m, detalhe: `${fmt(fora.filter((l) => (l.medida ?? SEM_MEDIDA) === m.chave).length)} fora` }))}
               colunaRotulo="16rem"
+              detalheFora
+              onAbrir={(i, soFora) => abrir("Medida pendente", i.chave, linhas.filter((l) => (l.medida ?? SEM_MEDIDA) === i.chave), soFora)}
             />
           </CardContent>
         </Card>
@@ -315,6 +345,10 @@ export function PaginaBacklog({ dados }: { dados: DadosBacklog }) {
               }))}
               colunaRotulo="10rem"
               tom="bg-warning"
+              detalheFora
+              onAbrir={(i, soFora) =>
+                abrir("Pendência de manutenção", i.chave, manutencao.filter((l) => (l.medida ?? SEM_MEDIDA) === i.chave), soFora)
+              }
             />
           </CardContent>
         </Card>
@@ -329,12 +363,27 @@ export function PaginaBacklog({ dados }: { dados: DadosBacklog }) {
           <CardContent>
             <div className="flex h-3 gap-0.5 overflow-hidden rounded-full">
               {faixas.filter((f) => f.qtd).map((f) => (
-                <span key={f.rotulo} className={f.cor} style={{ width: `${(f.qtd / Math.max(1, linhas.length)) * 100}%` }} title={`${f.rotulo}: ${f.qtd}`} />
+                <button
+                  key={f.rotulo}
+                  type="button"
+                  onClick={() => abrir("Aging do backlog", f.rotulo, f.notas)}
+                  className={`${f.cor} hover:opacity-80`}
+                  style={{ width: `${(f.qtd / Math.max(1, linhas.length)) * 100}%` }}
+                  title={`${f.rotulo}: ${f.qtd} · clique para ver as notas`}
+                  aria-label={`${f.rotulo}: ver ${f.qtd} notas`}
+                />
               ))}
             </div>
             <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
               {faixas.map((f) => (
-                <li key={f.rotulo} className="rounded-md border p-3">
+                <li
+                  key={f.rotulo}
+                  {...linhaClicavel(
+                    () => abrir("Aging do backlog", f.rotulo, f.notas),
+                    `${f.rotulo}: ver as notas`,
+                    "rounded-md border p-3 transition-colors hover:border-azul-300 hover:bg-azul-50/40",
+                  )}
+                >
                   <span className="flex items-center gap-1.5 text-caption text-muted-foreground">
                     <span className={`size-2.5 rounded-sm ${f.cor}`} /> {f.rotulo}
                   </span>
@@ -371,7 +420,7 @@ export function PaginaBacklog({ dados }: { dados: DadosBacklog }) {
             </TableHeader>
             <TableBody>
               {top15.map((l, i) => (
-                <TableRow key={l.nota} {...linhaClicavel(() => setNotaAberta(l as unknown as LinhaBacklog), `Ver detalhes da nota ${l.nota}`)}>
+                <TableRow key={`${l.nota}-${i}`} {...linhaClicavel(() => setNotaAberta(l), `Ver detalhes da nota ${l.nota}`)}>
                   <TableCell className="text-muted-foreground tabular">{i + 1}</TableCell>
                   <TableCell className="font-medium tabular">{l.nota}</TableCell>
                   <TableCell>{nomeMunicipio(l.municipio)}</TableCell>
@@ -398,6 +447,7 @@ export function PaginaBacklog({ dados }: { dados: DadosBacklog }) {
       </Card>
 
       <PopupNota nota={notaAberta} dataBase={dados.dataBase} onFechar={() => setNotaAberta(null)} />
+      <PopupGrupo grupo={grupo} dataBase={dados.dataBase} onFechar={() => setGrupo(null)} />
 
       <section className="grid gap-4 xl:grid-cols-2">
         <Card>
@@ -411,10 +461,11 @@ export function PaginaBacklog({ dados }: { dados: DadosBacklog }) {
             <ListaBarras
               itens={soma(fora, (l) => l.municipio, (l) => l.valorMulta)
                 .slice(0, 10)
-                .map((m) => ({ chave: nomeMunicipio(m.chave), valor: m.valor, detalhe: `${fora.filter((l) => l.municipio === m.chave).length} notas` }))}
+                .map((m) => ({ chave: nomeMunicipio(m.chave), id: m.chave, valor: m.valor, detalhe: `${fora.filter((l) => l.municipio === m.chave).length} notas` }))}
               formato={(v) => fmtBRL(v, true)}
               colunaRotulo="11rem"
               tom="bg-destructive"
+              onAbrir={(i) => abrir("Fora do prazo por município", i.chave, linhas.filter((l) => l.municipio === i.id), true)}
             />
           </CardContent>
         </Card>
@@ -432,6 +483,8 @@ export function PaginaBacklog({ dados }: { dados: DadosBacklog }) {
                 return { ...s, detalhe: `${fmtPct((f / s.valor) * 100)} fora` };
               })}
               colunaRotulo="16rem"
+              detalheFora
+              onAbrir={(i, soFora) => abrir("Backlog por serviço", i.chave, linhas.filter((l) => l.servico === i.chave), soFora)}
             />
           </CardContent>
         </Card>
