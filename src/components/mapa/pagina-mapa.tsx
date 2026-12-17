@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { AlertOctagon, AlertTriangle, CheckCircle2, Database, MapPin, MinusCircle, X } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -24,7 +25,10 @@ import {
 import { useDemandas } from "@/lib/store-demandas";
 import { ExtrairBase } from "@/components/extrair-base";
 import { base, type Coluna } from "@/lib/exportar";
-import type { SinaisSnowflake } from "@/lib/tipos-snowflake";
+import type { DadosBacklog, SinaisSnowflake } from "@/lib/tipos-snowflake";
+import { linhaClicavel } from "@/components/popup-detalhes";
+import { PopupGrupo, type Grupo } from "@/components/anexo/popup-nota";
+import { aberta, br, consumo, ETAPAS, useQuadro } from "@/lib/kanban";
 import { cn } from "@/lib/utils";
 
 const MapaLeaflet = dynamic(() => import("./mapa-leaflet"), {
@@ -41,8 +45,10 @@ const NIVEL_UI: Record<Nivel, { Icone: typeof AlertOctagon; variant: "destructiv
 const NIVEIS_ORDEM = Object.keys(NIVEL_UI) as Nivel[];
 const titulo = (t: string) => t.charAt(0) + t.slice(1).toLowerCase();
 
-export function PaginaMapaCalor({ snowflake }: { snowflake: SinaisSnowflake }) {
+export function PaginaMapaCalor({ snowflake, backlog }: { snowflake: SinaisSnowflake; backlog?: DadosBacklog }) {
   const cadastradas = useDemandas();
+  const quadro = useQuadro();
+  const [popup, setPopup] = useState("");
   const [fontes, setFontes] = useState<Set<Fonte>>(() => new Set(Object.keys(FONTES) as Fonte[]));
   const [nivelFiltro, setNivelFiltro] = useState<Nivel | "">("");
   const [sel, setSel] = useState("");
@@ -70,6 +76,74 @@ export function PaginaMapaCalor({ snowflake }: { snowflake: SinaisSnowflake }) {
   const riscoSel = todos.find((r) => r.municipio.chave === sel);
   const temSnowflake = Object.keys(snowflake.municipios).length > 0;
   const fontesAtivas = (Object.keys(FONTES) as Fonte[]).filter((f) => fontes.has(f));
+
+  // Clicar numa linha (tabela ou Top 15) seleciona no mapa e abre o popup com o detalhe do município.
+  const abrir = (chave: string) => {
+    setSel(chave);
+    setPopup(chave);
+  };
+  const grupoPopup = ((): Grupo | null => {
+    const m = popup ? MUNICIPIO_POR_CHAVE.get(popup) : undefined;
+    if (!m) return null;
+    const r = todos.find((x) => x.municipio.chave === popup);
+    const nivel: Nivel = r?.nivel ?? "Sem Evidências";
+    const { Icone, variant } = NIVEL_UI[nivel];
+    const demandas = quadro.filter((d) => d.municipio === m.nome && aberta(d)).sort((a, b) => consumo(b) - consumo(a));
+    return {
+      titulo: m.nome,
+      sobretitulo: (
+        <Badge variant={variant}>
+          <Icone /> {nivel}
+        </Badge>
+      ),
+      resumo: [
+        { rotulo: "Índice (0–100)", valor: String(r?.indice ?? 0) },
+        { rotulo: "Sinais", valor: (r?.sinais ?? 0).toLocaleString("pt-BR") },
+        { rotulo: "Pontos", valor: (r?.pontos ?? 0).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) },
+        { rotulo: "População", valor: m.pop.toLocaleString("pt-BR") },
+      ],
+      campos: [
+        ...fontesAtivas.map((f) => ({ rotulo: FONTES[f].rotulo, valor: (r?.porFonte[f] ?? 0).toLocaleString("pt-BR") })),
+        { rotulo: "Regional", valor: titulo(m.regional) },
+        { rotulo: "Código IBGE", valor: m.ibge },
+        { rotulo: "Demanda do Ministério Público", valor: r?.temMP ? "Sim (mínimo Atenção)" : "Não" },
+      ],
+      extra: (
+        <div>
+          <div className="mb-1.5 flex items-baseline justify-between text-caption">
+            <span className="font-medium text-muted-foreground">Demandas abertas no Kanban</span>
+            <span className="text-muted-foreground tabular">{demandas.length}</span>
+          </div>
+          {demandas.length ? (
+            <ul className="divide-y rounded-md border">
+              {demandas.map((d) => (
+                <li key={d.protocolo}>
+                  <Link href={`/kanban?demanda=${encodeURIComponent(d.protocolo)}`} className="grid grid-cols-[1fr_auto] items-center gap-3 px-3 py-2 hover:bg-muted/50">
+                    <span className="min-w-0">
+                      <span className="block text-caption font-semibold text-azul-800 tabular">
+                        {d.protocolo} <span className="font-normal text-muted-foreground">· {d.nivel} · {ETAPAS.find((e) => e.id === d.etapa)?.titulo}</span>
+                      </span>
+                      <span className="block truncate text-body">{d.assunto}</span>
+                    </span>
+                    <span className="text-right text-caption tabular">
+                      <span className="block font-medium">{consumo(d)}%</span>
+                      <span className="text-muted-foreground">vence {br(d.prazo)}</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="rounded-md bg-muted/60 px-3 py-4 text-center text-caption text-muted-foreground">Nenhuma demanda aberta neste município.</p>
+          )}
+        </div>
+      ),
+      ...(backlog && {
+        tituloNotas: "Notas pendentes do Anexo IV",
+        notas: backlog.linhas.filter((n) => n.municipio === m.chave),
+      }),
+    };
+  })();
 
   return (
     <>
@@ -195,9 +269,14 @@ export function PaginaMapaCalor({ snowflake }: { snowflake: SinaisSnowflake }) {
                     Regional {titulo(municipioSel.regional)} · {municipioSel.pop.toLocaleString("pt-BR")} habitantes
                   </CardDescription>
                 </div>
+                <div className="flex items-center gap-1">
+                <Button variant="outline" size="sm" onClick={() => setPopup(municipioSel.chave)}>
+                  Ver detalhes
+                </Button>
                 <Button variant="ghost" size="icon-sm" aria-label="Fechar detalhe" onClick={() => setSel("")}>
                   <X />
                 </Button>
+                </div>
               </CardHeader>
               <CardContent className="space-y-3 pt-4">
                 {(() => {
@@ -242,7 +321,8 @@ export function PaginaMapaCalor({ snowflake }: { snowflake: SinaisSnowflake }) {
                   <li key={r.municipio.chave}>
                     <button
                       type="button"
-                      onClick={() => setSel(r.municipio.chave)}
+                      title="Clique para ver os detalhes"
+                      onClick={() => abrir(r.municipio.chave)}
                       className={cn("flex h-12 w-full items-center gap-3 px-5 text-left text-title hover:bg-muted/60", sel === r.municipio.chave && "bg-azul-50")}
                     >
                       <span className="w-6 text-body text-subtle-foreground tabular">{i + 1}</span>
@@ -264,7 +344,7 @@ export function PaginaMapaCalor({ snowflake }: { snowflake: SinaisSnowflake }) {
         <CardHeader className="border-b pb-4">
           <div>
             <CardTitle>Detalhe por município</CardTitle>
-            <CardDescription>{riscos.length} municípios com sinais · contagem por fonte</CardDescription>
+            <CardDescription>{riscos.length} municípios com sinais · contagem por fonte · clique numa linha para ver demandas e notas</CardDescription>
           </div>
         </CardHeader>
         <Table>
@@ -285,7 +365,7 @@ export function PaginaMapaCalor({ snowflake }: { snowflake: SinaisSnowflake }) {
             {riscos.map((r) => {
               const { Icone, variant } = NIVEL_UI[r.nivel];
               return (
-                <TableRow key={r.municipio.chave} className="cursor-pointer" onClick={() => setSel(r.municipio.chave)}>
+                <TableRow key={r.municipio.chave} {...linhaClicavel(() => abrir(r.municipio.chave), `Ver detalhes de ${r.municipio.nome}`)}>
                   <TableCell className="font-medium">{r.municipio.nome}</TableCell>
                   {fontesAtivas.map((f) => (
                     <TableCell key={f} className="text-right tabular">
@@ -305,6 +385,7 @@ export function PaginaMapaCalor({ snowflake }: { snowflake: SinaisSnowflake }) {
           </TableBody>
         </Table>
       </Card>
+      <PopupGrupo grupo={grupoPopup} dataBase={backlog?.dataBase ?? ""} onFechar={() => setPopup("")} />
     </>
   );
 }

@@ -12,7 +12,9 @@ import { MUNICIPIO_POR_CHAVE, REGIONAL_NOME } from "@/lib/radar";
 import type { DadosBacklog, LinhaBacklog } from "@/lib/tipos-snowflake";
 import { ExtrairBase } from "@/components/extrair-base";
 import { base as criarBase } from "@/lib/exportar";
+import { linhaClicavel } from "@/components/popup-detalhes";
 import { fmt, fmtBRL, fmtPct, Indicador, ListaBarras, soma } from "./kit";
+import { PopupNota } from "./popup-nota";
 
 type Linha = {
   nota: string;
@@ -52,6 +54,7 @@ export function PaginaBacklog({ dados }: { dados: DadosBacklog }) {
   const [servico, setServico] = useState("");
   const [municipio, setMunicipio] = useState("");
   const [statusSel, setStatusSel] = useState<string[]>([]);
+  const [notaAberta, setNotaAberta] = useState<LinhaBacklog | null>(null);
   // base: filtros de serviço/município; o bloco de status usa a base para continuar mostrando todos os status
   const base = LINHAS.filter((l) => (!servico || l.servico === servico) && (!municipio || l.municipio === municipio));
   const linhas = base.filter((l) => !statusSel.length || statusSel.includes(l.statusCcs));
@@ -348,7 +351,7 @@ export function PaginaBacklog({ dados }: { dados: DadosBacklog }) {
         <CardHeader>
           <div>
             <CardTitle>15 maiores multas fora do prazo</CardTitle>
-            <CardDescription>Priorize estas notas: maior valor de compensação em risco</CardDescription>
+            <CardDescription>Priorize estas notas: maior valor de compensação em risco · clique numa linha para ver todos os detalhes</CardDescription>
           </div>
           <Badge variant="destructive">{fmtBRL(top15.reduce((a, l) => a + l.valorMulta, 0), true)} nas 15 notas</Badge>
         </CardHeader>
@@ -368,7 +371,7 @@ export function PaginaBacklog({ dados }: { dados: DadosBacklog }) {
             </TableHeader>
             <TableBody>
               {top15.map((l, i) => (
-                <TableRow key={l.nota}>
+                <TableRow key={l.nota} {...linhaClicavel(() => setNotaAberta(l as unknown as LinhaBacklog), `Ver detalhes da nota ${l.nota}`)}>
                   <TableCell className="text-muted-foreground tabular">{i + 1}</TableCell>
                   <TableCell className="font-medium tabular">{l.nota}</TableCell>
                   <TableCell>{nomeMunicipio(l.municipio)}</TableCell>
@@ -393,6 +396,8 @@ export function PaginaBacklog({ dados }: { dados: DadosBacklog }) {
           </Table>
         </CardContent>
       </Card>
+
+      <PopupNota nota={notaAberta} dataBase={dados.dataBase} onFechar={() => setNotaAberta(null)} />
 
       <section className="grid gap-4 xl:grid-cols-2">
         <Card>

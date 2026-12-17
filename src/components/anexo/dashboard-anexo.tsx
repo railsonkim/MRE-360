@@ -1,13 +1,15 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { AlertOctagon, AlertTriangle, CheckCircle2, ClipboardCheck, MapPinned, Timer } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { MUNICIPIO_POR_CHAVE } from "@/lib/radar";
-import type { DadosFechados, LinhaFechados } from "@/lib/tipos-snowflake";
+import type { DadosBacklog, DadosFechados, LinhaFechados } from "@/lib/tipos-snowflake";
+import { linhaClicavel } from "@/components/popup-detalhes";
+import { PopupGrupo, type Grupo } from "./popup-nota";
 import { cn } from "@/lib/utils";
 
 type Linha = LinhaFechados;
@@ -60,7 +62,8 @@ function Indicador({ rotulo, valor, detalhe, Icone, chip }: { rotulo: string; va
 export const servicosFechados = (d: DadosFechados) => [...new Set(linhasSul(d).map((l) => l.servico))].sort();
 
 /** Serviços fechados no período: prazo, evolução, serviços e municípios. */
-export function AnaliseFechados({ servico, dados }: { servico: string; dados: DadosFechados }) {
+export function AnaliseFechados({ servico, dados, backlog }: { servico: string; dados: DadosFechados; backlog?: DadosBacklog }) {
+  const [grupo, setGrupo] = useState<Grupo | null>(null);
 
   const linhas = useMemo(
     () =>
@@ -79,6 +82,48 @@ export function AnaliseFechados({ servico, dados }: { servico: string; dados: Da
   const ultimo = porMes.at(-1);
   const penultimo = porMes.at(-2);
   const variacao = ultimo && penultimo ? ultimo.pct - penultimo.pct : 0;
+
+  const quebra = (titulo: string, ls: Linha[], chave: (l: Linha) => string, ordem: "fora" | "chave" = "fora", rotulo = (k: string) => k) => ({
+    titulo,
+    linhas: agrupar(ls, chave)
+      .sort((a, b) => (ordem === "chave" ? a.chave.localeCompare(b.chave) : b.fora - a.fora || b.total - a.total))
+      .map((x) => ({ ...x, chave: rotulo(x.chave) })),
+  });
+  const resumoDe = (t: number, f: number) => [
+    { rotulo: "Fechados", valor: fmt(t) },
+    { rotulo: "No prazo", valor: fmt(t - f) },
+    { rotulo: "Fora do prazo", valor: fmt(f), tom: f ? "text-destructive" : undefined },
+    { rotulo: "% fora", valor: fmtPct(pct(f, t)) },
+  ];
+  const nomeMun = (c: string) => MUNICIPIO_POR_CHAVE.get(c)?.nome ?? c;
+
+  const abrirMunicipio = (m: (typeof porMunicipio)[number]) => {
+    const ls = linhas.filter((l) => l.municipio === m.chave);
+    const f = faixa(m.pct);
+    setGrupo({
+      titulo: nomeMun(m.chave),
+      sobretitulo: (
+        <Badge variant={f.variant}>
+          <f.Icone /> {f.rotulo}
+        </Badge>
+      ),
+      resumo: resumoDe(m.total, m.fora),
+      quebras: [quebra("Por serviço", ls, (l) => l.servico), quebra("Por mês", ls, (l) => l.mes, "chave", rotuloMes)],
+      ...(backlog && {
+        tituloNotas: "Notas pendentes hoje neste município (backlog)",
+        notas: backlog.linhas.filter((n) => n.municipio === m.chave && (!servico || n.servico === servico)),
+      }),
+    });
+  };
+  const abrirMes = (r: (typeof porMes)[number]) => {
+    const ls = linhas.filter((l) => l.mes === r.chave);
+    setGrupo({
+      titulo: `Serviços fechados em ${rotuloMes(r.chave)}`,
+      sobretitulo: <span className="text-caption font-semibold text-azul-800">Resumo mensal</span>,
+      resumo: resumoDe(r.total, r.fora),
+      quebras: [quebra("Por município", ls, (l) => nomeMun(l.municipio)), quebra("Por serviço", ls, (l) => l.servico)],
+    });
+  };
 
   return (
     <>
@@ -181,7 +226,7 @@ export function AnaliseFechados({ servico, dados }: { servico: string; dados: Da
                 const mun = MUNICIPIO_POR_CHAVE.get(m.chave);
                 const f = faixa(m.pct);
                 return (
-                  <TableRow key={m.chave}>
+                  <TableRow key={m.chave} {...linhaClicavel(() => abrirMunicipio(m), `Ver detalhes de ${mun?.nome ?? m.chave}`)}>
                     <TableCell className="font-medium">{mun?.nome ?? "Não identificado"}</TableCell>
                     <TableCell className="text-muted-foreground">{mun ? titulo(mun.regional) : "—"}</TableCell>
                     <TableCell className="text-right tabular">{fmt(m.total)}</TableCell>
@@ -208,7 +253,7 @@ export function AnaliseFechados({ servico, dados }: { servico: string; dados: Da
           <CardHeader className="border-b pb-4">
             <div>
               <CardTitle>Resumo mensal</CardTitle>
-              <CardDescription>Fechados e percentual fora do prazo por mês</CardDescription>
+              <CardDescription>Fechados e percentual fora do prazo por mês · clique para detalhar</CardDescription>
             </div>
           </CardHeader>
           <Table>
@@ -223,7 +268,7 @@ export function AnaliseFechados({ servico, dados }: { servico: string; dados: Da
               {[...porMes].reverse().map((r) => {
                 const f = faixa(r.pct);
                 return (
-                  <TableRow key={r.chave}>
+                  <TableRow key={r.chave} {...linhaClicavel(() => abrirMes(r), `Ver detalhes de ${rotuloMes(r.chave)}`)}>
                     <TableCell className="font-medium">{rotuloMes(r.chave)}</TableCell>
                     <TableCell className="text-right tabular">{fmt(r.total)}</TableCell>
                     <TableCell className="text-right">
@@ -238,6 +283,7 @@ export function AnaliseFechados({ servico, dados }: { servico: string; dados: Da
           </Table>
         </Card>
       </section>
+      <PopupGrupo grupo={grupo} dataBase={backlog?.dataBase ?? dados.geradoEm?.slice(0, 10) ?? ""} onFechar={() => setGrupo(null)} />
     </>
   );
 }

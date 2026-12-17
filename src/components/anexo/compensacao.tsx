@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select } from "@/components/ui/input";
 import { CabecalhoPagina } from "@/components/shell";
-import type { DadosFechados } from "@/lib/tipos-snowflake";
+import type { DadosBacklog, DadosFechados } from "@/lib/tipos-snowflake";
 import { ExtrairBase } from "@/components/extrair-base";
 import { base } from "@/lib/exportar";
 import { MUNICIPIO_POR_CHAVE, REGIONAL_NOME } from "@/lib/radar";
@@ -18,7 +18,7 @@ import { fmtBRL, fmtPct, Indicador, ListaBarras, rotuloMes, soma, TituloSecao } 
 type Linha = { competencia: string; servico: string; caracteristica: string; area: string; valor: number };
 const DADOS = compJson as { geradoEm: string | null; exemplo: boolean; linhas: Linha[]; metas: { competencia: string; meta: number }[] };
 
-export function PaginaCompensacao({ fechados }: { fechados: DadosFechados }) {
+export function PaginaCompensacao({ fechados, backlog }: { fechados: DadosFechados; backlog?: DadosBacklog }) {
   const [servico, setServico] = useState("");
   const linhas = DADOS.linhas.filter((l) => !servico || l.servico === servico);
   const porMes = soma(linhas, (l) => l.competencia, (l) => l.valor).sort((a, b) => a.chave.localeCompare(b.chave));
@@ -202,7 +202,7 @@ export function PaginaCompensacao({ fechados }: { fechados: DadosFechados }) {
       )}
 
       <TituloSecao titulo="Serviços fechados e prazo" descricao="Origem da compensação: serviços concluídos fora do prazo regulatório" />
-      <AnaliseFechados servico={servico} dados={fechados} />
+      <AnaliseFechados servico={servico} dados={fechados} backlog={backlog} />
     </>
   );
 }

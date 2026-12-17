@@ -15,6 +15,9 @@ import { NIVEIS } from "@/lib/data";
 import { adicionarDemanda, proximoProtocolo, removerDemanda, useDemandas, type DemandaCadastrada, type Evidencia } from "@/lib/store-demandas";
 import { CampoEvidencias, ICONE_EVIDENCIA } from "./evidencias";
 import { cn } from "@/lib/utils";
+import { linhaClicavel } from "@/components/popup-detalhes";
+import { infoDoKanban, PopupDemanda, resumoEvidencias, type InfoDemanda } from "@/components/popup-demanda";
+import { daCadastrada, useQuadro } from "@/lib/kanban";
 
 const titulo = (t: string) => t.charAt(0) + t.slice(1).toLowerCase();
 
@@ -122,6 +125,20 @@ export function CadastroDemanda() {
   const [form, setForm] = useState<Form>(formInicial);
   const [erros, setErros] = useState<Erros>({});
   const [salvo, setSalvo] = useState<DemandaCadastrada | null>(null);
+  const [aberta, setAberta] = useState<InfoDemanda | null>(null);
+  const quadro = useQuadro();
+  // Se a demanda já está no Kanban, mostra o andamento de lá; senão, os dados do cadastro.
+  const abrir = (d: DemandaCadastrada) => {
+    const k = quadro.find((x) => x.protocolo === d.protocolo) ?? daCadastrada(d);
+    setAberta({
+      ...infoDoKanban(k),
+      noKanban: quadro.some((x) => x.protocolo === d.protocolo),
+      solicitante: d.solicitante,
+      categoria: d.categoria,
+      descricao: d.descricao,
+      evidencias: resumoEvidencias(d.evidencias),
+    });
+  };
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => {
     setForm((f) => ({ ...f, [k]: v }));
@@ -436,7 +453,7 @@ export function CadastroDemanda() {
             </TableHeader>
             <TableBody>
               {cadastradas.map((d) => (
-                <TableRow key={d.protocolo}>
+                <TableRow key={d.protocolo} {...linhaClicavel(() => abrir(d), `Ver detalhes de ${d.protocolo}`)}>
                   <TableCell className="font-medium text-azul-800 tabular">{d.protocolo}</TableCell>
                   <TableCell>
                     <span className="block max-w-72 truncate">{d.assunto}</span>
@@ -479,7 +496,12 @@ export function CadastroDemanda() {
                     )}
                   </TableCell>
                   <TableCell>
-                    <Button variant="ghost" size="icon-sm" onClick={() => removerDemanda(d.protocolo)} aria-label={`Remover ${d.protocolo}`}>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={(e) => (e.stopPropagation(), removerDemanda(d.protocolo))}
+                      aria-label={`Remover ${d.protocolo}`}
+                    >
                       <Trash2 />
                     </Button>
                   </TableCell>
@@ -489,6 +511,7 @@ export function CadastroDemanda() {
           </Table>
         )}
       </Card>
+      <PopupDemanda info={aberta} onFechar={() => setAberta(null)} />
     </>
   );
 }
