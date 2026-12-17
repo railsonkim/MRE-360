@@ -21,7 +21,6 @@ import {
   PlusCircle,
   Search,
   Settings,
-  Users,
   type LucideIcon,
 } from "lucide-react";
 import { SairCompacto, UsuarioSessao } from "@/components/auth/usuario-sessao";
@@ -47,7 +46,6 @@ const GRUPOS: { titulo: string; itens: Item[] }[] = [
       { rotulo: "Painel gerencial", icone: LayoutDashboard, href: "/" },
       { rotulo: "Nova demanda", icone: PlusCircle, href: "/nova-demanda" },
       { rotulo: "Kanban de demandas", icone: Kanban, href: "/kanban" },
-      { rotulo: "Demandas da equipe", icone: Users, href: "#equipe" },
       { rotulo: "Notas e prazos", icone: ExternalLink, href: URL_ACOMPANHAMENTO_NOTAS, externo: true },
       { rotulo: "Escalonamentos", icone: ArrowRightLeft, href: "/escalonamentos" },
     ],
