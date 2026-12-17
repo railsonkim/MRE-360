@@ -102,6 +102,7 @@ export const DEMANDAS_ABERTAS_EXEMPLO: DemandaMapa[] = BASE.flatMap(([municipio,
 
 export type Nivel = "Crítico" | "Atenção" | "Baixo Risco" | "Sem Evidências";
 
+// Hex literal porque o Leaflet não lê var(); espelha --destructive, --warning-mark, --success e --neutral-mark.
 export const COR_NIVEL: Record<Nivel, string> = {
   Crítico: "#c62828",
   Atenção: "#e59a12",

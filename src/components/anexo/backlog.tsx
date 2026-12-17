@@ -31,10 +31,10 @@ type Linha = {
 
 const FAIXAS = [
   { rotulo: "No prazo", teste: (d: number) => d <= 0, cor: "bg-success" },
-  { rotulo: "1 a 5 dias", teste: (d: number) => d >= 1 && d <= 5, cor: "bg-warning" },
-  { rotulo: "6 a 15 dias", teste: (d: number) => d >= 6 && d <= 15, cor: "bg-orange-600" },
-  { rotulo: "16 a 30 dias", teste: (d: number) => d >= 16 && d <= 30, cor: "bg-destructive" },
-  { rotulo: "Mais de 30 dias", teste: (d: number) => d > 30, cor: "bg-red-900" },
+  { rotulo: "1 a 5 dias", teste: (d: number) => d >= 1 && d <= 5, cor: "bg-atraso-1" },
+  { rotulo: "6 a 15 dias", teste: (d: number) => d >= 6 && d <= 15, cor: "bg-atraso-2" },
+  { rotulo: "16 a 30 dias", teste: (d: number) => d >= 16 && d <= 30, cor: "bg-atraso-3" },
+  { rotulo: "Mais de 30 dias", teste: (d: number) => d > 30, cor: "bg-atraso-4" },
 ];
 
 const SEM_MEDIDA = "Sem medida informada";

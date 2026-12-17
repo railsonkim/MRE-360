@@ -19,6 +19,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Medidor } from "@/components/ui/medidor";
+import { NumeroAnimado } from "@/components/ui/numero-animado";
 import { Progress } from "@/components/ui/progress";
 import {
   DemandasPorOrigem,
@@ -45,21 +47,24 @@ function Indicador({
   detalhe,
   icone: Icone,
   tom = "neutro",
+  extra,
 }: {
   rotulo: string;
-  valor: string;
+  valor: React.ReactNode;
   detalhe: React.ReactNode;
   icone: typeof Inbox;
-  tom?: "neutro" | "sucesso" | "atencao" | "critico";
+  tom?: "neutro" | "sucesso" | "atencao" | "critico" | "marca";
+  extra?: React.ReactNode;
 }) {
   const chip = {
     neutro: "bg-navy-50 text-navy-700",
+    marca: "bg-brand-green-100 text-brand-green-700",
     sucesso: "bg-success-bg text-success",
     atencao: "bg-warning-bg text-warning",
     critico: "bg-destructive-bg text-destructive",
   }[tom];
   return (
-    <Card className="p-4">
+    <Card className="relative overflow-hidden p-4">
       <div className="flex items-center justify-between">
         <span className="text-caption font-medium text-muted-foreground">
           {rotulo}
@@ -68,9 +73,12 @@ function Indicador({
           <Icone className="size-4" />
         </span>
       </div>
-      <p className="mt-2 text-metric font-semibold tracking-tight text-foreground tabular">
-        {valor}
-      </p>
+      <div className="mt-2 flex items-end justify-between gap-2">
+        <p className="text-metric font-semibold tracking-tight text-foreground tabular">
+          {valor}
+        </p>
+        {extra}
+      </div>
       <p className="mt-0.5 text-caption text-muted-foreground">{detalhe}</p>
     </Card>
   );
@@ -108,35 +116,37 @@ export default function PainelGerencial() {
       >
         <Indicador
           rotulo="Recebidas"
-          valor={fmt(KPIS.recebidas)}
+          valor={<NumeroAnimado valor={KPIS.recebidas} />}
           icone={Inbox}
           detalhe="no período selecionado"
         />
         <Indicador
           rotulo="Resolvidas"
-          valor={fmt(KPIS.resolvidas)}
+          valor={<NumeroAnimado valor={KPIS.resolvidas} />}
           icone={CheckCircle2}
           tom="sucesso"
           detalhe="90,0% do total recebido"
         />
         <Indicador
           rotulo="Em tratamento"
-          valor={fmt(KPIS.emTratamento)}
+          valor={<NumeroAnimado valor={KPIS.emTratamento} />}
           icone={Clock3}
           tom="atencao"
           detalhe={`${KPIS.proximasDoPrazo} próximas do prazo`}
         />
         <Indicador
           rotulo="Vencidas"
-          valor={fmt(KPIS.vencidas)}
+          valor={<NumeroAnimado valor={KPIS.vencidas} />}
           icone={AlertOctagon}
           tom="critico"
           detalhe="1,8% · exigem ação imediata"
         />
         <Indicador
           rotulo="Resolutividade até N3"
-          valor={`${fmt(KPIS.resolutividadeAteN3)}%`}
+          valor={<NumeroAnimado valor={KPIS.resolutividadeAteN3} casas={1} sufixo="%" />}
           icone={Target}
+          tom="marca"
+          extra={<Medidor valor={KPIS.resolutividadeAteN3} meta={93} className="mb-1 w-16 shrink-0" rotulo={`Resolutividade até N3: ${fmt(KPIS.resolutividadeAteN3)}%, meta 93%`} />}
           detalhe={
             <span className="inline-flex items-center gap-1">
               Meta ≥ 93%{" "}

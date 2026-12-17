@@ -11,12 +11,12 @@ export const NIVEIS: {
   gatilho: number;
   cor: string;
 }[] = [
-  { id: "N1", titulo: "ADM / Analista", papel: "Resolver e tratar", meta: 70, gatilho: 0, cor: "#1f8a3b" },
-  { id: "N2", titulo: "Líder", papel: "Eliminar impedimentos", meta: 15, gatilho: 30, cor: "#5aae32" },
-  { id: "N3", titulo: "Executivo", papel: "Mobilizar áreas", meta: 8, gatilho: 50, cor: "#a8c93a" },
-  { id: "N4", titulo: "Gerente", papel: "Resolver conflitos", meta: 4, gatilho: 65, cor: "#f2b417" },
-  { id: "N5", titulo: "Superintendente", papel: "Deliberar e priorizar", meta: 2, gatilho: 80, cor: "#ef7d22" },
-  { id: "N6", titulo: "Estrutura Tática", papel: "Solução estrutural", meta: 1, gatilho: 90, cor: "#d6322b" },
+  { id: "N1", titulo: "ADM / Analista", papel: "Resolver e tratar", meta: 70, gatilho: 0, cor: "var(--nivel-n1)" },
+  { id: "N2", titulo: "Líder", papel: "Eliminar impedimentos", meta: 15, gatilho: 30, cor: "var(--nivel-n2)" },
+  { id: "N3", titulo: "Executivo", papel: "Mobilizar áreas", meta: 8, gatilho: 50, cor: "var(--nivel-n3)" },
+  { id: "N4", titulo: "Gerente", papel: "Resolver conflitos", meta: 4, gatilho: 65, cor: "var(--nivel-n4)" },
+  { id: "N5", titulo: "Superintendente", papel: "Deliberar e priorizar", meta: 2, gatilho: 80, cor: "var(--nivel-n5)" },
+  { id: "N6", titulo: "Estrutura Tática", papel: "Solução estrutural", meta: 1, gatilho: 90, cor: "var(--nivel-n6)" },
 ];
 
 export const KPIS = {
