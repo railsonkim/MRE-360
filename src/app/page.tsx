@@ -207,7 +207,8 @@ export default function PainelGerencial() {
               <CardDescription>Total recebido no período</CardDescription>
             </div>
           </CardHeader>
-          <CardContent>
+          {/* Listas esticam até a altura da Régua ao lado, para não sobrar vão no pé do cartão. */}
+          <CardContent className="flex flex-1 flex-col">
             <DemandasPorOrigem />
           </CardContent>
         </Card>
@@ -221,12 +222,12 @@ export default function PainelGerencial() {
               <ArrowUpRight />
             </Link>
           </CardHeader>
-          <CardContent className="pb-3">
-            <ul className="divide-y">
+          <CardContent className="flex flex-1 flex-col pb-3">
+            <ul className="flex flex-1 flex-col divide-y">
               {MUNICIPIOS_ABERTOS.map((m) => (
                 <li
                   key={m.nome}
-                  className="flex items-center justify-between py-2 text-body"
+                  className="flex max-h-14 flex-1 items-center justify-between py-2 text-body"
                 >
                   <span className="text-foreground">{m.nome}</span>
                   <span className="font-medium tabular">{m.total}</span>
