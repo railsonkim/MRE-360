@@ -10,7 +10,7 @@ export function ResolucaoPorNivel() {
   const max = Math.max(...NIVEIS.map((n) => n.meta));
   const acumulados = NIVEIS.map((_, i) => NIVEIS.slice(0, i + 1).reduce((a, n) => a + n.meta, 0));
   return (
-    <table className="w-full text-body">
+    <table className="h-full w-full text-body">
       <caption className="sr-only">Resolução por nível hierárquico</caption>
       <thead className="sr-only">
         <tr><th>Nível</th><th>Resolvidas no nível</th><th>Acumulado</th></tr>

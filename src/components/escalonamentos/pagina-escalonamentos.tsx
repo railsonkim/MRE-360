@@ -504,15 +504,22 @@ export function PaginaEscalonamentos() {
               <CardDescription>Todos os escalonamentos registrados (filtros de nível e motivo aplicados)</CardDescription>
             </div>
           </CardHeader>
-          <CardContent>
+          {/* Motivos + caminho entre níveis preenchem a altura do histórico ao lado; a nota fica no pé. */}
+          <CardContent className="flex flex-1 flex-col">
             {historico.length ? (
-              <ListaBarras itens={soma(historico, (r) => r.motivo, () => 1)} colunaRotulo="13rem" />
+              <>
+                <ListaBarras itens={soma(historico, (r) => r.motivo, () => 1)} colunaRotulo="13rem" />
+                <p className="mt-5 mb-2 text-caption font-medium text-muted-foreground">Caminho entre níveis</p>
+                <ListaBarras itens={soma(historico, (r) => `${r.de} → ${r.para}`, () => 1)} colunaRotulo="13rem" tom="bg-azul-300" />
+              </>
             ) : (
               <p className="text-body text-muted-foreground">Sem escalonamentos registrados.</p>
             )}
-            <p className="mt-4 rounded-md bg-info-bg px-3 py-2 text-caption text-info">
-              Todo escalonamento exige motivo e a decisão esperada do próximo nível. O responsável original acompanha a demanda até o encerramento.
-            </p>
+            <div className="mt-auto pt-4">
+              <p className="rounded-md bg-info-bg px-3 py-2 text-caption text-info">
+                Todo escalonamento exige motivo e a decisão esperada do próximo nível. O responsável original acompanha a demanda até o encerramento.
+              </p>
+            </div>
           </CardContent>
         </Card>
 

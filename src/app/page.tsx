@@ -169,7 +169,8 @@ export default function PainelGerencial() {
               </CardDescription>
             </div>
           </CardHeader>
-          <CardContent>
+          {/* A tabela estica até a altura dos cartões vizinhos (linhas mais espaçadas, sem vão no pé). */}
+          <CardContent className="flex-1">
             <ResolucaoPorNivel />
           </CardContent>
         </Card>
