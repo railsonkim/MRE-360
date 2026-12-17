@@ -53,7 +53,7 @@ function Foco({ municipio }: { municipio?: Municipio }) {
 function Legenda() {
   const itens: Nivel[] = ["Crítico", "Atenção", "Baixo Risco", "Sem Evidências"];
   return (
-    <div className="pointer-events-none absolute bottom-6 left-2 z-[500] rounded-md bg-navy-900/85 px-2.5 py-1.5 text-caption text-white shadow-md">
+    <div className="pointer-events-none absolute bottom-6 left-2 z-[500] rounded-md bg-azul-900/85 px-2.5 py-1.5 text-caption text-white shadow-md">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-semibold">
         {itens.map((n) => (
           <span key={n} className="flex items-center gap-1" style={{ color: COR_BOLHA[n] }}>
@@ -84,8 +84,8 @@ export default function MapaCalor({
   const ordenados = [...riscos].sort((a, b) => b.indice - a.indice);
 
   return (
-    <div className="relative h-full w-full bg-navy-900">
-      <MapContainer bounds={LIMITES} minZoom={5} maxZoom={13} scrollWheelZoom zoomControl={false} className="mapa-bi h-full w-full bg-navy-900" attributionControl>
+    <div className="relative h-full w-full bg-azul-900">
+      <MapContainer bounds={LIMITES} minZoom={5} maxZoom={13} scrollWheelZoom zoomControl={false} className="mapa-bi h-full w-full bg-azul-900" attributionControl>
         <ZoomControl position="topright" />
         <TileLayer url={SATELITE} attribution={ATRIBUICAO} maxNativeZoom={17} />
         <TileLayer url={ROTULOS} maxNativeZoom={13} opacity={0.9} />
@@ -133,7 +133,7 @@ export default function MapaCalor({
         <Foco municipio={selecionado} />
       </MapContainer>
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-[500] bg-gradient-to-b from-navy-900/90 to-navy-900/0 px-3 pb-6 pt-2 text-white">
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-[500] bg-gradient-to-b from-azul-900/90 to-azul-900/0 px-3 pb-6 pt-2 text-white">
         <div className="text-title font-semibold">Mapa de Sinais por Município · Regional {REGIONAL_NOME} (PA)</div>
         <div className="text-caption text-white/80">Cor = nível do sinal · Tamanho = índice de risco</div>
       </div>

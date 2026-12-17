@@ -88,7 +88,7 @@ export function PopupDemanda({ info, onFechar }: { info: InfoDemanda | null; onF
         <div className="flex items-start justify-between gap-3 border-b px-5 py-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-caption font-semibold text-navy-800 tabular">{info.protocolo}</span>
+              <span className="text-caption font-semibold text-azul-800 tabular">{info.protocolo}</span>
               <Badge variant={info.encerrada ? "success" : info.consumo >= 100 ? "destructive" : "warning"}>{info.status}</Badge>
             </div>
             <h2 id="popup-demanda-titulo" className="mt-1 text-title font-semibold text-foreground">

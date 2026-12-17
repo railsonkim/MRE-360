@@ -196,8 +196,8 @@ export function PaginaBacklog({ dados }: { dados: DadosBacklog }) {
               <CardDescription>Serviços pendentes por serviço · com obra × sem obra</CardDescription>
             </div>
             <div className="flex flex-wrap gap-3 text-caption text-muted-foreground">
-              <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-navy-700" /> Com obra</span>
-              <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-navy-300" /> Sem obra</span>
+              <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-azul-700" /> Com obra</span>
+              <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-azul-300" /> Sem obra</span>
             </div>
           </CardHeader>
           <CardContent>
@@ -210,8 +210,8 @@ export function PaginaBacklog({ dados }: { dados: DadosBacklog }) {
                 >
                   <span className="truncate text-muted-foreground group-hover:text-foreground">{s.servico}</span>
                   <span className="flex h-4 gap-0.5">
-                    {s.com > 0 && <span className="h-full rounded-l-[2px] bg-navy-700" style={{ width: `${(s.com / maxObra) * 100}%` }} />}
-                    {s.sem > 0 && <span className="h-full rounded-r-[4px] bg-navy-300" style={{ width: `${(s.sem / maxObra) * 100}%` }} />}
+                    {s.com > 0 && <span className="h-full rounded-l-[2px] bg-azul-700" style={{ width: `${(s.com / maxObra) * 100}%` }} />}
+                    {s.sem > 0 && <span className="h-full rounded-r-[4px] bg-azul-300" style={{ width: `${(s.sem / maxObra) * 100}%` }} />}
                   </span>
                   <span className="text-right font-medium tabular">
                     {fmt(s.com)}
@@ -243,14 +243,14 @@ export function PaginaBacklog({ dados }: { dados: DadosBacklog }) {
                   </div>
                   <div className="mt-1 flex h-2 gap-0.5 overflow-hidden rounded-full bg-muted">
                     <span className="h-full bg-destructive" style={{ width: `${(s.fora / maxStatus) * 100}%` }} />
-                    <span className="h-full bg-navy-700" style={{ width: `${((s.valor - s.fora) / maxStatus) * 100}%` }} />
+                    <span className="h-full bg-azul-700" style={{ width: `${((s.valor - s.fora) / maxStatus) * 100}%` }} />
                   </div>
                 </li>
               ))}
             </ul>
             <div className="mt-4 flex flex-wrap gap-3 text-caption text-muted-foreground">
               <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-destructive" /> Fora do prazo</span>
-              <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-navy-700" /> No prazo</span>
+              <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-azul-700" /> No prazo</span>
             </div>
           </CardContent>
         </Card>
@@ -271,7 +271,7 @@ export function PaginaBacklog({ dados }: { dados: DadosBacklog }) {
                 { chave: "No prazo (NP)", valor: linhas.length - fora.length },
               ]}
               colunaRotulo="10rem"
-              tom="bg-navy-700"
+              tom="bg-azul-700"
             />
           </CardContent>
         </Card>

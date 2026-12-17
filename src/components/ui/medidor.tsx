@@ -23,7 +23,7 @@ export function Medidor({
   const r = 40;
   const comprimento = Math.PI * r;
   const cor = {
-    marca: "stroke-brand-green",
+    marca: "stroke-azul-700",
     sucesso: "stroke-success",
     atencao: "stroke-warning-mark",
     critico: "stroke-destructive",
@@ -36,7 +36,7 @@ export function Medidor({
       aria-label={rotulo ?? `${v.toLocaleString("pt-BR")}%${meta !== undefined ? `, meta ${meta}%` : ""}`}
       className={cn("h-auto w-full", className)}
     >
-      <path d="M10 50 A40 40 0 0 1 90 50" fill="none" className="stroke-navy-100" strokeWidth="9" strokeLinecap="round" />
+      <path d="M10 50 A40 40 0 0 1 90 50" fill="none" className="stroke-azul-100" strokeWidth="9" strokeLinecap="round" />
       <path
         d="M10 50 A40 40 0 0 1 90 50"
         fill="none"
@@ -52,7 +52,7 @@ export function Medidor({
           y1={50 - (r - 7) * Math.sin(anguloMeta)}
           x2={50 + (r + 7) * Math.cos(anguloMeta)}
           y2={50 - (r + 7) * Math.sin(anguloMeta)}
-          className="stroke-navy-900"
+          className="stroke-azul-900"
           strokeWidth="1.5"
           strokeLinecap="round"
         />

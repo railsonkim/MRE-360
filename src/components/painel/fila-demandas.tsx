@@ -98,7 +98,7 @@ export function FilaDemandas() {
             onClick={() => setFiltro(f)}
             className={cn(
               "-mb-px flex h-10 shrink-0 items-center whitespace-nowrap gap-1.5 border-b-2 text-body transition-colors",
-              filtro === f ? "border-navy-900 font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
+              filtro === f ? "border-azul-900 font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
             )}
           >
             {f}
@@ -134,7 +134,7 @@ export function FilaDemandas() {
                   onClick={() => abrir(d)}
                   onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), abrir(d))}
                 >
-                  <TableCell className="font-medium text-navy-800 tabular">{d.protocolo}</TableCell>
+                  <TableCell className="font-medium text-azul-800 tabular">{d.protocolo}</TableCell>
                   <TableCell>
                     <span className="block max-w-64 truncate text-foreground">{d.assunto}</span>
                     <span className="block text-caption text-muted-foreground">{d.origem}</span>

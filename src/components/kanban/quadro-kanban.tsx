@@ -367,11 +367,11 @@ export function QuadroKanban() {
                 onDrop={() => soltar(c.id)}
                 className={cn(
                   "flex min-w-[min(84vw,300px)] flex-1 basis-0 snap-start flex-col rounded-lg bg-muted/70 transition-colors sm:min-w-[248px]",
-                  alvo === c.id && arrastando && "bg-navy-50 ring-2 ring-navy-300",
+                  alvo === c.id && arrastando && "bg-azul-50 ring-2 ring-azul-300",
                 )}
               >
                 <header className="flex items-start gap-2 px-3 pt-3 pb-2" title={c.descricao}>
-                  <c.Icone className="mt-0.5 size-4 shrink-0 text-navy-700" />
+                  <c.Icone className="mt-0.5 size-4 shrink-0 text-azul-700" />
                   <div className="min-w-0 flex-1">
                     <h2 className="flex items-center gap-2 text-body font-semibold text-foreground">
                       <span className="truncate">{c.titulo}</span>
@@ -464,7 +464,7 @@ function Filtro({
       onChange={(e) => onChange(e.target.value)}
       className={cn(
         "h-9 rounded-md border bg-card px-2.5 text-body outline-none focus:border-ring",
-        valor ? "border-navy-300 bg-navy-50 font-medium text-navy-900" : "border-input text-muted-foreground",
+        valor ? "border-azul-300 bg-azul-50 font-medium text-azul-900" : "border-input text-muted-foreground",
       )}
     >
       <option value="">{rotulo}: todos</option>
@@ -559,7 +559,7 @@ function CartaoDemanda({
       tabIndex={0}
       className={cn(
         // Altura fixa: todo cartão tem a mesma área de foto, 2 linhas de assunto e 1 linha de selos.
-        "relative flex h-[312px] shrink-0 cursor-grab flex-col [&>*]:shrink-0 overflow-hidden rounded-md border bg-card p-3 shadow-card transition-[box-shadow,opacity] outline-none hover:border-navy-300 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring/40 active:cursor-grabbing",
+        "relative flex h-[312px] shrink-0 cursor-grab flex-col [&>*]:shrink-0 overflow-hidden rounded-md border bg-card p-3 shadow-card transition-[box-shadow,opacity] outline-none hover:border-azul-300 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring/40 active:cursor-grabbing",
         arrastando && "opacity-40",
         venc && "border-l-[3px] border-l-destructive",
       )}
@@ -597,7 +597,7 @@ function CartaoDemanda({
         </div>
       )}
       <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
-        <span className="font-medium text-navy-800 tabular">{d.protocolo}</span>
+        <span className="font-medium text-azul-800 tabular">{d.protocolo}</span>
         <span className="rounded border bg-muted px-1 font-semibold text-foreground" title={`${d.nivel} – ${NOME_NIVEL[d.nivel]}`}>
           {d.nivel}
         </span>
@@ -615,7 +615,7 @@ function CartaoDemanda({
         className="mt-1.5 flex items-center gap-1.5 text-caption"
         title={`Responsável: ${d.responsavelOriginal}${d.responsavelAtual !== d.responsavelOriginal ? ` · com ${d.responsavelAtual} (${d.nivel})` : ""}`}
       >
-        <span className="grid size-5 shrink-0 place-items-center rounded-full bg-navy-100 text-[9px] font-semibold text-navy-900">{iniciais(d.responsavelOriginal)}</span>
+        <span className="grid size-5 shrink-0 place-items-center rounded-full bg-azul-100 text-[9px] font-semibold text-azul-900">{iniciais(d.responsavelOriginal)}</span>
         <span className="min-w-0 truncate font-medium text-foreground">{d.responsavelOriginal}</span>
         {d.responsavelAtual !== d.responsavelOriginal && <span className="shrink-0 text-muted-foreground">· com {d.nivel}</span>}
       </p>
@@ -651,7 +651,7 @@ function CartaoDemanda({
           onKeyDown={(e) => e.stopPropagation()}
           className={cn(
             "relative ml-auto flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded px-1 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground focus-within:ring-2 focus-within:ring-ring/40",
-            evid.length > 0 && "font-medium text-navy-800",
+            evid.length > 0 && "font-medium text-azul-800",
           )}
           title={evid.length ? `${fotos.length} foto(s) e ${outros} arquivo(s). Clique para anexar mais.` : "Anexar foto ou evidência"}
         >
@@ -722,7 +722,7 @@ function Detalhe({
       >
         <div className="flex items-start justify-between gap-3 border-b px-5 py-4">
           <div>
-            <p className="text-caption font-medium text-navy-800 tabular">{d.protocolo}</p>
+            <p className="text-caption font-medium text-azul-800 tabular">{d.protocolo}</p>
             <h2 className="mt-0.5 text-[17px] font-semibold text-foreground">{d.assunto}</h2>
             <p className="mt-1 text-caption text-muted-foreground">
               {d.origem} · {d.municipio} · recebida em {br(d.recebimento)}
@@ -844,7 +844,7 @@ function Detalhe({
 
         <div className="border-b px-5 py-4">
           <h3 className="mb-1 flex items-center gap-2 text-body font-semibold">
-            <Camera className="size-4 text-navy-700" /> Fotos e evidências
+            <Camera className="size-4 text-azul-700" /> Fotos e evidências
           </h3>
           <p className="mb-3 text-caption text-muted-foreground">A primeira foto aparece na capa do cartão. Toque para ampliar.</p>
           <CampoEvidencias galeria className="" valor={d.evidencias ?? []} onChange={(v) => atualizarEvidencias(d, v)} onAbrir={(e) => onVer(d, e)} />
@@ -855,7 +855,7 @@ function Detalhe({
           <ol className="relative space-y-3 border-l border-border pl-4">
             {[...d.historico].reverse().map((h, i) => (
               <li key={i} className="relative">
-                <span className="absolute top-1.5 -left-[21px] size-2.5 rounded-full border-2 border-card bg-navy-700" />
+                <span className="absolute top-1.5 -left-[21px] size-2.5 rounded-full border-2 border-card bg-azul-700" />
                 <p className="text-body text-foreground">{h.texto}</p>
                 <p className="text-caption text-muted-foreground">
                   {br(h.data)} · {h.autor}
@@ -979,12 +979,12 @@ function DialogoAcao({ p, onFechar }: { p: Pendente; onFechar: () => void }) {
                   disabled={qtdEvid === 0}
                   checked={evidencia && qtdEvid > 0}
                   onChange={(e) => setEvidencia(e.target.checked)}
-                  className="size-4 accent-[var(--brand-navy-900)]"
+                  className="size-4 accent-[var(--brand-azul-900)]"
                 />
                 {qtdEvid === 0 ? "Anexe ao menos uma evidência de execução" : `Evidência de execução validada (${qtdEvid} anexada${qtdEvid > 1 ? "s" : ""})`}
               </label>
               <label className="flex items-center gap-2 text-body">
-                <input type="checkbox" checked={retorno} onChange={(e) => setRetorno(e.target.checked)} className="size-4 accent-[var(--brand-navy-900)]" />
+                <input type="checkbox" checked={retorno} onChange={(e) => setRetorno(e.target.checked)} className="size-4 accent-[var(--brand-azul-900)]" />
                 Retorno ao cliente realizado
               </label>
             </div>

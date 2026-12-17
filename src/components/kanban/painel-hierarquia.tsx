@@ -91,7 +91,7 @@ export function PainelHierarquia({
                 <td className="py-2 align-middle">
                   <div className="h-4 w-full">
                     <div
-                      className="h-full rounded-r-[4px] bg-navy-700 transition-[width,background-color] group-hover:bg-navy-900"
+                      className="h-full rounded-r-[4px] bg-azul-700 transition-[width,background-color] group-hover:bg-azul-900"
                       style={{ width: `${Math.max((valores[i] / max) * 100, 1.5)}%` }}
                     />
                   </div>
@@ -107,7 +107,7 @@ export function PainelHierarquia({
           <div className="mb-2 flex items-baseline justify-between">
             <p className="text-body font-semibold text-foreground">Carga atual por nível</p>
             {nivelAtivo && (
-              <button onClick={() => onNivel(null)} className="text-caption font-medium text-navy-700 hover:underline">
+              <button onClick={() => onNivel(null)} className="text-caption font-medium text-azul-700 hover:underline">
                 Ver todos
               </button>
             )}
@@ -123,7 +123,7 @@ export function PainelHierarquia({
                     aria-pressed={ativo}
                     className={cn(
                       "grid w-full grid-cols-[2.25rem_1fr_auto] items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-muted",
-                      ativo && "bg-navy-50 ring-1 ring-navy-300",
+                      ativo && "bg-azul-50 ring-1 ring-azul-300",
                     )}
                   >
                     <span className="text-body font-semibold">{c.id}</span>
@@ -133,7 +133,7 @@ export function PainelHierarquia({
                         <span className="text-subtle-foreground">· {c.gatilho}%</span>
                       </span>
                       <span className="mt-1 block h-1.5 w-full rounded-full bg-muted">
-                        <span className="block h-full rounded-full bg-navy-600" style={{ width: `${(c.abertas / maxCarga) * 100}%` }} />
+                        <span className="block h-full rounded-full bg-azul-600" style={{ width: `${(c.abertas / maxCarga) * 100}%` }} />
                       </span>
                     </span>
                     <span className="flex items-center gap-1.5">

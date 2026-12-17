@@ -27,7 +27,7 @@ export function ResolucaoPorNivel() {
               <td className="py-1.5 align-middle">
                 <div className="h-4 w-full rounded-sm bg-transparent">
                   <div
-                    className="h-full rounded-r-[4px] bg-navy-700 transition-colors group-hover:bg-navy-900"
+                    className="h-full rounded-r-[4px] bg-azul-700 transition-colors group-hover:bg-azul-900"
                     style={{ width: `${Math.max((n.meta / max) * 100, 1.5)}%` }}
                   />
                 </div>
@@ -85,7 +85,7 @@ export function DemandasPorOrigem() {
         <li key={o.nome} className="group grid grid-cols-[9.5rem_1fr_2.5rem] items-center gap-3 text-body" title={`${o.nome}: ${o.total} (${pct(o.total, total)})`}>
           <span className="truncate text-muted-foreground group-hover:text-foreground">{o.nome}</span>
           <span className="h-4">
-            <span className="block h-full rounded-r-[4px] bg-navy-700 group-hover:bg-navy-900" style={{ width: `${(o.total / max) * 100}%` }} />
+            <span className="block h-full rounded-r-[4px] bg-azul-700 group-hover:bg-azul-900" style={{ width: `${(o.total / max) * 100}%` }} />
           </span>
           <span className="text-right font-medium tabular">{o.total}</span>
         </li>

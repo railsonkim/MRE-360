@@ -88,7 +88,7 @@ function alternarMenu() {
 function MarcaMRE({ recolhido }: { recolhido: boolean }) {
   return (
     <Link href="/" className="flex items-center gap-2.5" title="MRE 360">
-      <span className="grid size-8 shrink-0 place-items-center rounded-md bg-brand-green text-[13px] font-bold tracking-tight text-navy-950">
+      <span className="grid size-8 shrink-0 place-items-center rounded-md bg-amarelo text-[13px] font-bold tracking-tight text-azul-950">
         360
       </span>
       {!recolhido && (
@@ -115,7 +115,7 @@ function MenuLateral() {
   return (
     <aside
       className={cn(
-        "hidden shrink-0 bg-navy-950 transition-[width] duration-200 lg:block",
+        "hidden shrink-0 bg-azul-900 transition-[width] duration-200 lg:block",
         recolhido ? "w-16" : "w-60",
       )}
     >
@@ -166,12 +166,12 @@ function MenuLateral() {
                           ativo && "bg-white/10 font-medium text-white",
                         )}
                       >
-                        {ativo && <span className="absolute top-2 bottom-2 -left-3 w-1 rounded-r bg-brand-green" />}
+                        {ativo && <span className="absolute top-2 bottom-2 -left-3 w-1 rounded-r bg-amarelo" />}
                         <Icone className="size-4 shrink-0" />
                         {!recolhido && <span className="flex-1 truncate">{rotulo}</span>}
                         {contador !== undefined &&
                           (recolhido ? (
-                            <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-brand-green" />
+                            <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-amarelo" />
                           ) : (
                             <span className="rounded-full bg-white/12 px-1.5 text-[11px] font-medium text-white/85 tabular">{contador}</span>
                           ))}

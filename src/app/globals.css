@@ -5,33 +5,35 @@
 
 /* ==========================================================================
    MRE 360 · Design tokens
-   Marca Equatorial: azul-marinho institucional (primária) + verde (acento).
+   Marca Equatorial: azul royal (primária) + amarelo (acento).
    Regras:
-   - Azul-marinho = ação primária, navegação e dados (série única).
-   - Verde da marca = acento pontual (marca, foco de navegação). Não é cor de status.
+   - Azul royal = barra de navegação, ação primária e dados (série única).
+   - Amarelo da marca = acento pontual (item ativo, selo da marca), sempre sobre
+     o azul. Não é cor de status e não vai em texto sobre fundo claro.
    - Status (sucesso/atenção/crítico/info) são reservados e sempre vêm com ícone + rótulo.
-   - Neutros frios (slate) para superfícies, bordas e textos.
+   - Neutros cinza-azulados para superfícies, bordas e textos.
    ========================================================================== */
 :root {
   --radius: 0.5rem;
 
   /* Marca Equatorial Energia (fonte única das cores da marca).
-     Azul-marinho institucional + verde-limão da seta/logo, conferidos no
-     "Painel Executivo MRE 360" (arte oficial do projeto). Troque aqui e o site
+     Amostradas do painel da Equatorial enviado pelo Railson em 17/12:
+     barra #0414A1, títulos #040F6D, sublinhado do item ativo #FFD700,
+     fundo #F4F6FB, texto secundário #5F6583. Troque aqui e o site
      inteiro acompanha: nenhum componente usa hex da marca direto. */
-  --brand-navy-950: #001a45;
-  --brand-navy-900: #002060;
-  --brand-navy-800: #003073;
-  --brand-navy-700: #00428f;
-  --brand-navy-600: #1565c0;
-  --brand-navy-300: #9bb8e0;
-  --brand-navy-100: #e3ecf8;
-  --brand-navy-50: #f1f5fc;
-  --brand-green-50: #f3f9ea;
-  --brand-green-100: #e2f1cc;
-  --brand-green-500: #8dc63f;
-  --brand-green-600: #6fa52a;
-  --brand-green-700: #4f7f1c;
+  --brand-azul-950: #040f6d;
+  --brand-azul-900: #0414a1;
+  --brand-azul-800: #0a1db8;
+  --brand-azul-700: #2233c9;
+  --brand-azul-600: #3f51db;
+  --brand-azul-300: #a7afeb;
+  --brand-azul-100: #dfe3f8;
+  --brand-azul-50: #eef0fb;
+  --brand-amarelo-50: #fffbe0;
+  --brand-amarelo-100: #fff3b0;
+  --brand-amarelo-500: #ffd700;
+  --brand-amarelo-600: #e6bd00;
+  --brand-amarelo-700: #7a6000;
 
   /* Níveis hierárquicos N1–N6 (funil verde → vermelho do Painel Executivo) */
   --nivel-n1: #1f8a3b;
@@ -42,8 +44,8 @@
   --nivel-n6: #d6322b;
 
   /* Séries de gráfico */
-  --chart-1: var(--brand-navy-800);
-  --chart-2: var(--brand-navy-300);
+  --chart-1: var(--brand-azul-800);
+  --chart-2: var(--brand-azul-300);
 
   /* Faixas de atraso (escala sequencial de alerta) */
   --atraso-1: #e59a12;
@@ -52,24 +54,24 @@
   --atraso-4: #7f1d1d;
 
   /* Superfícies e texto */
-  --background: #f5f7fa;
-  --foreground: #0f172a;
+  --background: #f4f6fb;
+  --foreground: #0b1145;
   --card: #ffffff;
-  --card-foreground: #0f172a;
-  --muted: #f1f4f8;
-  --muted-foreground: #5b6779;
-  --subtle-foreground: #8792a2;
-  --border: #e3e8ef;
-  --input: #d5dce6;
-  --ring: var(--brand-navy-600);
+  --card-foreground: #0b1145;
+  --muted: #eef0f7;
+  --muted-foreground: #5f6583;
+  --subtle-foreground: #868ba6;
+  --border: #e1e4f0;
+  --input: #d2d6e6;
+  --ring: var(--brand-azul-600);
 
-  --primary: var(--brand-navy-900);
-  --primary-hover: var(--brand-navy-800);
+  --primary: var(--brand-azul-900);
+  --primary-hover: var(--brand-azul-800);
   --primary-foreground: #ffffff;
-  --secondary: #eef2f7;
-  --secondary-foreground: #0f172a;
-  --accent: var(--brand-navy-50);
-  --accent-foreground: var(--brand-navy-900);
+  --secondary: #eceef7;
+  --secondary-foreground: #0b1145;
+  --accent: var(--brand-azul-50);
+  --accent-foreground: var(--brand-azul-900);
 
   /* Status (reservados) */
   --success: #15803d;
@@ -82,9 +84,9 @@
   --destructive: #c62828;
   --destructive-bg: #fef2f2;
   --destructive-border: #f5c2c2;
-  --info: var(--brand-navy-700);
-  --info-bg: var(--brand-navy-50);
-  --info-border: #cddcf1;
+  --info: var(--brand-azul-700);
+  --info-bg: var(--brand-azul-50);
+  --info-border: #c9cff4;
   --neutral-mark: #a3adbb;
 }
 
@@ -122,19 +124,19 @@
   --color-info-border: var(--info-border);
   --color-neutral-mark: var(--neutral-mark);
 
-  --color-navy-950: var(--brand-navy-950);
-  --color-navy-900: var(--brand-navy-900);
-  --color-navy-800: var(--brand-navy-800);
-  --color-navy-700: var(--brand-navy-700);
-  --color-navy-600: var(--brand-navy-600);
-  --color-navy-300: var(--brand-navy-300);
-  --color-navy-100: var(--brand-navy-100);
-  --color-navy-50: var(--brand-navy-50);
-  --color-brand-green: var(--brand-green-500);
-  --color-brand-green-50: var(--brand-green-50);
-  --color-brand-green-100: var(--brand-green-100);
-  --color-brand-green-600: var(--brand-green-600);
-  --color-brand-green-700: var(--brand-green-700);
+  --color-azul-950: var(--brand-azul-950);
+  --color-azul-900: var(--brand-azul-900);
+  --color-azul-800: var(--brand-azul-800);
+  --color-azul-700: var(--brand-azul-700);
+  --color-azul-600: var(--brand-azul-600);
+  --color-azul-300: var(--brand-azul-300);
+  --color-azul-100: var(--brand-azul-100);
+  --color-azul-50: var(--brand-azul-50);
+  --color-amarelo: var(--brand-amarelo-500);
+  --color-amarelo-50: var(--brand-amarelo-50);
+  --color-amarelo-100: var(--brand-amarelo-100);
+  --color-amarelo-600: var(--brand-amarelo-600);
+  --color-amarelo-700: var(--brand-amarelo-700);
 
   --color-nivel-n1: var(--nivel-n1);
   --color-nivel-n2: var(--nivel-n2);
@@ -168,7 +170,7 @@
   --text-metric: 1.75rem;
   --text-metric--line-height: 2.125rem;
 
-  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 3px rgb(15 23 42 / 0.04);
+  --shadow-card: 0 1px 2px rgb(11 17 69 / 0.04), 0 1px 3px rgb(11 17 69 / 0.05);
 }
 
 @layer base {
@@ -228,5 +230,5 @@
 /* Rolagem da página no padrão do sistema */
 html {
   scrollbar-width: thin;
-  scrollbar-color: #c3cbd6 transparent;
+  scrollbar-color: #c4c8dc transparent;
 }

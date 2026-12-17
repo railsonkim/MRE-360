@@ -83,7 +83,7 @@ export function AnaliseFechados({ servico, dados }: { servico: string; dados: Da
   return (
     <>
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Indicador rotulo="Serviços fechados" valor={fmt(total)} detalhe={`${porMunicipio.length} municípios`} Icone={ClipboardCheck} chip="bg-navy-50 text-navy-700" />
+        <Indicador rotulo="Serviços fechados" valor={fmt(total)} detalhe={`${porMunicipio.length} municípios`} Icone={ClipboardCheck} chip="bg-azul-50 text-azul-700" />
         <Indicador rotulo="No prazo" valor={fmtPct(100 - pct(fora, total))} detalhe={`${fmt(total - fora)} serviços`} Icone={CheckCircle2} chip="bg-success-bg text-success" />
         <Indicador
           rotulo="Fora do prazo"
@@ -103,7 +103,7 @@ export function AnaliseFechados({ servico, dados }: { servico: string; dados: Da
               <CardDescription>Serviços fechados no prazo e fora do prazo</CardDescription>
             </div>
             <div className="flex flex-wrap gap-3 text-caption text-muted-foreground">
-              <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-navy-700" /> No prazo</span>
+              <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-azul-700" /> No prazo</span>
               <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-destructive" /> Fora do prazo</span>
             </div>
           </CardHeader>
@@ -115,7 +115,7 @@ export function AnaliseFechados({ servico, dados }: { servico: string; dados: Da
                   <span className="text-caption font-medium tabular">{fmtPct(m.pct)}</span>
                   <div className="flex w-full max-w-14 flex-col gap-0.5" style={{ height: `${(m.total / maxMes) * 82}%` }}>
                     <div className="rounded-t-[4px] bg-destructive" style={{ height: `${pct(m.fora, m.total)}%`, minHeight: 2 }} />
-                    <div className="flex-1 bg-navy-700 group-hover:bg-navy-900" />
+                    <div className="flex-1 bg-azul-700 group-hover:bg-azul-900" />
                   </div>
                 </div>
               ))}

@@ -250,7 +250,7 @@ export function PaginaEscalonamentos() {
                     aria-pressed={ativo}
                     onClick={() => setNivel(ativo ? "" : n.id)}
                     className={cn(
-                      "flex h-full w-full flex-col rounded-lg border bg-card p-3 text-left transition-colors hover:border-navy-300 hover:bg-muted/40",
+                      "flex h-full w-full flex-col rounded-lg border bg-card p-3 text-left transition-colors hover:border-azul-300 hover:bg-muted/40",
                       ativo && "border-primary ring-2 ring-primary/15",
                       nivel && !ativo && "opacity-55",
                     )}
