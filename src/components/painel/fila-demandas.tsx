@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { DEMANDAS, NIVEIS, type Demanda, type Status } from "@/lib/data";
 import { useQuadro } from "@/lib/kanban";
 import { infoDoKanban, PopupDemanda, type InfoDemanda } from "@/components/popup-demanda";
+import { linhaClicavel } from "@/components/popup-detalhes";
 import { cn } from "@/lib/utils";
 import { ExtrairBase } from "@/components/extrair-base";
 import { base } from "@/lib/exportar";
@@ -129,10 +130,7 @@ export function FilaDemandas() {
               return (
                 <TableRow
                   key={d.protocolo}
-                  className="cursor-pointer"
-                  tabIndex={0}
-                  onClick={() => abrir(d)}
-                  onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), abrir(d))}
+                  {...linhaClicavel(() => abrir(d), `Ver detalhes de ${d.protocolo}`)}
                 >
                   <TableCell className="font-medium text-azul-800 tabular">{d.protocolo}</TableCell>
                   <TableCell>

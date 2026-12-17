@@ -9,10 +9,12 @@ import { Input, Select } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { CabecalhoPagina } from "@/components/shell";
 import { MUNICIPIO_POR_CHAVE, REGIONAL_NOME } from "@/lib/radar";
-import type { DadosBacklog } from "@/lib/tipos-snowflake";
+import type { DadosBacklog, LinhaBacklog } from "@/lib/tipos-snowflake";
 import { ExtrairBase } from "@/components/extrair-base";
 import { base } from "@/lib/exportar";
+import { linhaClicavel } from "@/components/popup-detalhes";
 import { fmt, fmtBRL, fmtPct, Indicador, ListaBarras, soma } from "./kit";
+import { PopupGrupo, PopupNota, type Grupo } from "./popup-nota";
 
 type Nota = {
   nota: string;
@@ -52,7 +54,7 @@ function StatusPrazo({ n, base }: { n: Nota; base: Date }) {
   return d !== null && d <= 5 ? <Badge variant="warning">Vence em {d} d</Badge> : <Badge variant="success">A vencer</Badge>;
 }
 
-function TabelaNotas({ notas, base, vazio, limite = 50 }: { notas: Nota[]; base: Date; vazio: string; limite?: number }) {
+function TabelaNotas({ notas, base, vazio, limite = 50, onAbrir }: { notas: Nota[]; base: Date; vazio: string; limite?: number; onAbrir: (n: Nota) => void }) {
   return (
     <Table>
       <TableHeader>
@@ -69,7 +71,7 @@ function TabelaNotas({ notas, base, vazio, limite = 50 }: { notas: Nota[]; base:
       </TableHeader>
       <TableBody>
         {notas.slice(0, limite).map((n) => (
-          <TableRow key={n.nota}>
+          <TableRow key={n.nota} {...linhaClicavel(() => onAbrir(n), `Ver detalhes da nota ${n.nota}`)}>
             <TableCell className="font-medium tabular">{n.nota}</TableCell>
             <TableCell>{nomeMunicipio(n.municipio)}</TableCell>
             <TableCell className="max-w-64 truncate" title={n.servico}>{n.servico}</TableCell>
@@ -98,6 +100,9 @@ export function PaginaNotasPrazos({ dados }: { dados: DadosBacklog }) {
   const [municipio, setMunicipio] = useState("");
   const [carteira, setCarteira] = useState("");
   const [busca, setBusca] = useState("");
+  const [notaAberta, setNotaAberta] = useState<LinhaBacklog | null>(null);
+  const [grupo, setGrupo] = useState<Grupo | null>(null);
+  const abrirNota = (n: Nota) => setNotaAberta(n as LinhaBacklog);
 
   const notas = useMemo(() => {
     const q = busca.trim().toLowerCase();
@@ -128,6 +133,19 @@ export function PaginaNotasPrazos({ dados }: { dados: DadosBacklog }) {
     }
     return [...m.entries()].map(([chave, v]) => ({ chave, ...v })).sort((a, b) => b.total - a.total);
   }, [notas]);
+
+  const abrirGiro = (g: { chave: string; total: number; fora: number; vencer: number; multa: number }) =>
+    setGrupo({
+      titulo: `Giro ${g.chave}`,
+      sobretitulo: <span className="text-caption font-semibold text-azul-800">Notas pendentes por giro</span>,
+      resumo: [
+        { rotulo: "Notas", valor: fmt(g.total) },
+        { rotulo: "Fora do prazo", valor: fmt(g.fora), tom: g.fora ? "text-destructive" : undefined },
+        { rotulo: "A vencer", valor: fmt(g.vencer) },
+        { rotulo: "Multa", valor: fmtBRL(g.multa, true) },
+      ],
+      notas: notas.filter((n) => (n.giro ?? SEM_GIRO) === g.chave) as LinhaBacklog[],
+    });
 
   const carteiras = [...new Set(NOTAS.map((n) => n.carteira ?? SEM_CARTEIRA))].sort((a, b) => a.localeCompare(b, "pt-BR"));
   const municipios = [...new Set(NOTAS.map((n) => n.municipio))].sort((a, b) => nomeMunicipio(a).localeCompare(nomeMunicipio(b), "pt-BR"));
@@ -238,7 +256,7 @@ export function PaginaNotasPrazos({ dados }: { dados: DadosBacklog }) {
           <Badge variant={hoje.length ? "warning" : "success"}>{fmt(hoje.length)} notas</Badge>
         </CardHeader>
         <CardContent className="p-0">
-          <TabelaNotas base={BASE} notas={hoje} vazio="Nenhuma nota vence hoje." limite={10} />
+          <TabelaNotas onAbrir={abrirNota} base={BASE} notas={hoje} vazio="Nenhuma nota vence hoje." limite={10} />
         </CardContent>
       </Card>
 
@@ -251,7 +269,7 @@ export function PaginaNotasPrazos({ dados }: { dados: DadosBacklog }) {
           <Badge variant="info">{fmt(prox.length)} notas</Badge>
         </CardHeader>
         <CardContent className="p-0">
-          <TabelaNotas base={BASE} notas={prox} vazio="Nenhuma nota vence nos próximos 5 dias." limite={10} />
+          <TabelaNotas onAbrir={abrirNota} base={BASE} notas={prox} vazio="Nenhuma nota vence nos próximos 5 dias." limite={10} />
         </CardContent>
       </Card>
 
@@ -276,7 +294,7 @@ export function PaginaNotasPrazos({ dados }: { dados: DadosBacklog }) {
             </TableHeader>
             <TableBody>
               {giro.map((g) => (
-                <TableRow key={g.chave}>
+                <TableRow key={g.chave} {...linhaClicavel(() => abrirGiro(g), `Ver as notas do giro ${g.chave}`)}>
                   <TableCell className="font-medium">{g.chave}</TableCell>
                   <TableCell className="text-right tabular">{fmt(g.total)}</TableCell>
                   <TableCell className="text-right tabular text-destructive">{fmt(g.fora)}</TableCell>
@@ -304,12 +322,15 @@ export function PaginaNotasPrazos({ dados }: { dados: DadosBacklog }) {
         </CardHeader>
         <CardContent className="p-0">
           <TabelaNotas
+            onAbrir={abrirNota}
             base={BASE}
             notas={[...notas].sort((a, b) => Number(b.foraPrazo) - Number(a.foraPrazo) || (a.prazo ?? "").localeCompare(b.prazo ?? ""))}
             vazio="Nenhuma nota encontrada com esses filtros."
           />
         </CardContent>
       </Card>
+      <PopupNota nota={notaAberta} dataBase={BRUTO.dataBase} onFechar={() => setNotaAberta(null)} />
+      <PopupGrupo grupo={grupo} dataBase={BRUTO.dataBase} onFechar={() => setGrupo(null)} />
     </>
   );
 }

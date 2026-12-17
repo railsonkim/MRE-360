@@ -29,6 +29,7 @@ import {
 } from "@/lib/escalonamentos";
 import { cn } from "@/lib/utils";
 import { infoDoKanban, PopupDemanda, type InfoDemanda } from "@/components/popup-demanda";
+import { linhaClicavel } from "@/components/popup-detalhes";
 
 const nada = () => () => {};
 const plural = (n: number, s: string, p = `${s}s`) => `${fmt(n)} ${n === 1 ? s : p}`;
@@ -381,7 +382,11 @@ export function PaginaEscalonamentos() {
                 </TableHeader>
                 <TableBody>
                   {filaFiltrada.map((i) => (
-                    <TableRow key={i.d.protocolo} className="align-top">
+                    <TableRow
+                      key={i.d.protocolo}
+                      {...linhaClicavel(() => setAberta(infoDoKanban(i.d)), `Ver detalhes de ${i.d.protocolo}`)}
+                      className={cn(linhaClicavel(() => {}).className, "align-top")}
+                    >
                       <TableCell className="max-w-56 py-2.5 whitespace-normal">
                         <button type="button" onClick={() => setAberta(infoDoKanban(i.d))} className="font-medium text-info tabular hover:underline">
                           {i.d.protocolo}
@@ -444,7 +449,11 @@ export function PaginaEscalonamentos() {
             {/* Cartões (celular) */}
             <ul className="divide-y border-t md:hidden">
               {filaFiltrada.map((i) => (
-                <li key={i.d.protocolo} className="space-y-2 px-4 py-3">
+                <li
+                  key={i.d.protocolo}
+                  {...linhaClicavel(() => setAberta(infoDoKanban(i.d)), `Ver detalhes de ${i.d.protocolo}`)}
+                  className={cn(linhaClicavel(() => {}).className, "space-y-2 px-4 py-3 hover:bg-muted/50")}
+                >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <button type="button" onClick={() => setAberta(infoDoKanban(i.d))} className="text-caption font-medium text-info tabular hover:underline">
@@ -527,7 +536,7 @@ export function PaginaEscalonamentos() {
                 </TableHeader>
                 <TableBody>
                   {historico.map((r) => (
-                    <TableRow key={`${r.demanda.protocolo}-${r.para}-${r.data}`}>
+                    <TableRow key={`${r.demanda.protocolo}-${r.para}-${r.data}`} {...linhaClicavel(() => setAberta(infoDoKanban(r.demanda)), `Ver detalhes de ${r.demanda.protocolo}`)}>
                       <TableCell className="tabular">{br(r.data)}</TableCell>
                       <TableCell>
                         <button type="button" onClick={() => setAberta(infoDoKanban(r.demanda))} className="font-medium text-info tabular hover:underline">
