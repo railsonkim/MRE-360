@@ -152,7 +152,12 @@ export function QuadroKanban() {
   // Demandas cadastradas em "Nova demanda" entram no quadro como "Nova / N1".
   const demandas = useMemo(() => {
     const conhecidos = new Set(salvas.map((d) => d.protocolo));
-    return [...cadastradas.filter((c) => !conhecidos.has(c.protocolo)).map(daCadastrada), ...salvas];
+    // nota do cadastro vale também para demandas que já foram movidas no quadro
+    const notas = new Map(cadastradas.filter((c) => c.nota).map((c) => [c.protocolo, c.nota]));
+    return [
+      ...cadastradas.filter((c) => !conhecidos.has(c.protocolo)).map(daCadastrada),
+      ...salvas.map((d) => (d.nota || !notas.has(d.protocolo) ? d : { ...d, nota: notas.get(d.protocolo) })),
+    ];
   }, [salvas, cadastradas]);
 
   const [agrupar, setAgrupar] = useState<Agrupar>("etapa");
@@ -191,7 +196,7 @@ export function QuadroKanban() {
     const q = busca.trim().toLowerCase();
     return demandas.filter(
       (d) =>
-        (!q || [d.protocolo, d.assunto, d.municipio, d.origem, d.responsavelOriginal, d.responsavelAtual].some((v) => v.toLowerCase().includes(q))) &&
+        (!q || [d.protocolo, d.nota ?? "", d.assunto, d.municipio, d.origem, d.responsavelOriginal, d.responsavelAtual].some((v) => v.toLowerCase().includes(q))) &&
         (!origem || d.origem === origem) &&
         (!municipio || d.municipio === municipio) &&
         (!criticidade || d.criticidade === criticidade) &&
@@ -297,6 +302,7 @@ export function QuadroKanban() {
             bases={() => [
               base("Demandas do quadro", "kanban-demandas", ordenar(filtradas), [
                 { titulo: "Protocolo", valor: (d) => d.protocolo },
+                { titulo: "Nota", valor: (d) => d.nota },
                 { titulo: "Assunto", valor: (d) => d.assunto },
                 { titulo: "Origem", valor: (d) => d.origem },
                 { titulo: "Município", valor: (d) => d.municipio },
@@ -599,6 +605,15 @@ function CartaoDemanda({
           Sem foto
         </div>
       )}
+      {/* Nota sobre a área da foto: não muda a altura padrão do cartão. */}
+      {d.nota && (
+        <span
+          className="pointer-events-none absolute top-2 left-2 rounded border bg-card/95 px-1.5 py-0.5 text-[11px] font-medium text-foreground tabular shadow-xs"
+          aria-label={`Nota ${d.nota}`}
+        >
+          <span className="font-normal text-muted-foreground">Nota</span> {d.nota}
+        </span>
+      )}
       <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
         <span className="font-medium text-azul-800 tabular">{d.protocolo}</span>
         <span className="rounded border bg-muted px-1 font-semibold text-foreground" title={`${d.nivel} – ${NOME_NIVEL[d.nivel]}`}>
@@ -778,6 +793,7 @@ function Detalhe({
           <Campo t="Com quem está agora">{d.responsavelAtual}</Campo>
           <Campo t="Área executora">{d.areaExecutora}</Campo>
           <Campo t="Criticidade">{d.criticidade}</Campo>
+          <Campo t="Nota">{d.nota ? <span className="tabular">{d.nota}</span> : <span className="font-normal text-muted-foreground">Não informada</span>}</Campo>
           <div className="col-span-2">
             <dt className="text-caption text-muted-foreground">Prazo consumido · vence {br(d.prazo)}</dt>
             <dd className="mt-1.5 flex items-center gap-2">
