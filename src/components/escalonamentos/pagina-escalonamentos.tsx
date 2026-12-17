@@ -28,9 +28,9 @@ import {
   type Situacao,
 } from "@/lib/escalonamentos";
 import { cn } from "@/lib/utils";
+import { infoDoKanban, PopupDemanda, type InfoDemanda } from "@/components/popup-demanda";
 
 const nada = () => () => {};
-const linkKanban = (protocolo: string) => `/kanban?demanda=${encodeURIComponent(protocolo)}`;
 const plural = (n: number, s: string, p = `${s}s`) => `${fmt(n)} ${n === 1 ? s : p}`;
 
 function SeloNivel({ n, className }: { n: Nivel; className?: string }) {
@@ -81,6 +81,7 @@ export function PaginaEscalonamentos() {
   const [nivel, setNivel] = useState<Nivel | "">("");
   const [motivo, setMotivo] = useState("");
   const [busca, setBusca] = useState("");
+  const [aberta, setAberta] = useState<InfoDemanda | null>(null);
 
   const q = busca.trim().toLowerCase();
   const casaBusca = (d: ItemFila["d"]) =>
@@ -382,9 +383,9 @@ export function PaginaEscalonamentos() {
                   {filaFiltrada.map((i) => (
                     <TableRow key={i.d.protocolo} className="align-top">
                       <TableCell className="max-w-56 py-2.5 whitespace-normal">
-                        <Link href={linkKanban(i.d.protocolo)} className="font-medium text-info tabular hover:underline">
+                        <button type="button" onClick={() => setAberta(infoDoKanban(i.d))} className="font-medium text-info tabular hover:underline">
                           {i.d.protocolo}
-                        </Link>
+                        </button>
                         <span className="block truncate" title={i.d.assunto}>
                           {i.d.assunto}
                         </span>
@@ -446,9 +447,9 @@ export function PaginaEscalonamentos() {
                 <li key={i.d.protocolo} className="space-y-2 px-4 py-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <Link href={linkKanban(i.d.protocolo)} className="text-caption font-medium text-info tabular hover:underline">
+                      <button type="button" onClick={() => setAberta(infoDoKanban(i.d))} className="text-caption font-medium text-info tabular hover:underline">
                         {i.d.protocolo}
-                      </Link>
+                      </button>
                       <p className="truncate text-body font-medium">{i.d.assunto}</p>
                       <p className="text-caption text-muted-foreground">
                         {i.d.municipio} · {i.d.origem}
@@ -529,9 +530,9 @@ export function PaginaEscalonamentos() {
                     <TableRow key={`${r.demanda.protocolo}-${r.para}-${r.data}`}>
                       <TableCell className="tabular">{br(r.data)}</TableCell>
                       <TableCell>
-                        <Link href={linkKanban(r.demanda.protocolo)} className="font-medium text-info tabular hover:underline">
+                        <button type="button" onClick={() => setAberta(infoDoKanban(r.demanda))} className="font-medium text-info tabular hover:underline">
                           {r.demanda.protocolo}
-                        </Link>
+                        </button>
                         <span className="block max-w-56 truncate text-caption text-muted-foreground" title={r.demanda.assunto}>
                           {r.demanda.assunto}
                         </span>
@@ -575,6 +576,7 @@ export function PaginaEscalonamentos() {
         Régua (gatilho máximo pelo prazo consumido): {NIVEIS.map((n) => `${n.id} ${n.gatilho}%`).join(" · ")} · 100% = violação do prazo. O escalonamento pode ser
         antecipado por criticidade ou impedimento. Dados do quadro Kanban deste navegador.
       </p>
+      <PopupDemanda info={aberta} onFechar={() => setAberta(null)} />
     </>
   );
 }

@@ -195,6 +195,10 @@
 .leaflet-container {
   font-family: var(--font-sans);
 }
+/* Mapa de calor (visão do BI): zoom abaixo do título sobreposto */
+.mapa-bi .leaflet-top.leaflet-right {
+  top: 52px;
+}
 
 /* Rolagem discreta (menu lateral e áreas internas) */
 .rolagem-discreta {
