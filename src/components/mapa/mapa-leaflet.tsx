@@ -89,7 +89,7 @@ export default function MapaCalor({
             center={[r.municipio.lat, r.municipio.lng]}
             radius={ativo ? 10 : 4 + Math.sqrt(r.sinais) * 1.6}
             pathOptions={{
-              color: ativo ? "#002060" : "#ffffff", // Leaflet não lê var(): espelha --brand-navy-900
+              color: ativo ? "#0414a1" : "#ffffff", // Leaflet não lê var(): espelha --brand-azul-900
               weight: ativo ? 3 : 1.5,
               fillColor: COR_NIVEL[r.nivel],
               fillOpacity: 0.95,

@@ -13,7 +13,7 @@ export function Progress({
   marker?: number;
 }) {
   const cor = {
-    primary: "bg-navy-700",
+    primary: "bg-azul-700",
     success: "bg-success",
     warning: "bg-warning-mark",
     destructive: "bg-destructive",

@@ -127,8 +127,8 @@ export function PaginaMapaCalor({ snowflake }: { snowflake: SinaisSnowflake }) {
               aria-pressed={ativo}
               onClick={() => setNivelFiltro(ativo ? "" : n)}
               className={cn(
-                "rounded-lg border bg-card p-4 text-left shadow-card transition-colors hover:border-navy-600/40",
-                ativo && "border-navy-700 ring-2 ring-navy-700/15",
+                "rounded-lg border bg-card p-4 text-left shadow-card transition-colors hover:border-azul-600/40",
+                ativo && "border-azul-700 ring-2 ring-azul-700/15",
               )}
             >
               <span className="flex items-center justify-between">
@@ -161,7 +161,7 @@ export function PaginaMapaCalor({ snowflake }: { snowflake: SinaisSnowflake }) {
                   onClick={() => alternar(f)}
                   className={cn(
                     "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-caption transition-colors",
-                    fontes.has(f) ? "border-navy-700 bg-navy-50 font-medium text-navy-900" : "border-input text-muted-foreground hover:bg-muted",
+                    fontes.has(f) ? "border-azul-700 bg-azul-50 font-medium text-azul-900" : "border-input text-muted-foreground hover:bg-muted",
                   )}
                 >
                   {f !== "mre" && f !== "web" && <Database className="size-3" />}
@@ -191,7 +191,7 @@ export function PaginaMapaCalor({ snowflake }: { snowflake: SinaisSnowflake }) {
               <CardHeader className="border-b pb-4">
                 <div>
                   <CardTitle className="flex items-center gap-1.5">
-                    <MapPin className="size-4 text-navy-700" /> {municipioSel.nome}
+                    <MapPin className="size-4 text-azul-700" /> {municipioSel.nome}
                   </CardTitle>
                   <CardDescription>
                     Regional {titulo(municipioSel.regional)} · {municipioSel.pop.toLocaleString("pt-BR")} habitantes
@@ -245,7 +245,7 @@ export function PaginaMapaCalor({ snowflake }: { snowflake: SinaisSnowflake }) {
                     <button
                       type="button"
                       onClick={() => setSel(r.municipio.chave)}
-                      className={cn("flex h-12 w-full items-center gap-3 px-5 text-left text-title hover:bg-muted/60", sel === r.municipio.chave && "bg-navy-50")}
+                      className={cn("flex h-12 w-full items-center gap-3 px-5 text-left text-title hover:bg-muted/60", sel === r.municipio.chave && "bg-azul-50")}
                     >
                       <span className="w-6 text-body text-subtle-foreground tabular">{i + 1}</span>
                       <Icone className="size-4" style={{ color: COR_NIVEL[r.nivel] }} aria-label={r.nivel} />
