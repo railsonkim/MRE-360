@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { CircleMarker, MapContainer, TileLayer, Tooltip, useMap } from "react-leaflet";
+import { CircleMarker, MapContainer, TileLayer, Tooltip, useMap, ZoomControl } from "react-leaflet";
 import { latLngBounds } from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { MUNICIPIOS, REGIONAL_NOME, type Municipio, type Nivel, type RiscoMunicipio } from "@/lib/radar";
@@ -53,7 +53,7 @@ function Foco({ municipio }: { municipio?: Municipio }) {
 function Legenda() {
   const itens: Nivel[] = ["Crítico", "Atenção", "Baixo Risco", "Sem Evidências"];
   return (
-    <div className="pointer-events-none absolute bottom-2 left-2 z-[500] rounded-md bg-navy-900/85 px-2.5 py-1.5 text-caption text-white shadow-md">
+    <div className="pointer-events-none absolute bottom-6 left-2 z-[500] rounded-md bg-navy-900/85 px-2.5 py-1.5 text-caption text-white shadow-md">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-semibold">
         {itens.map((n) => (
           <span key={n} className="flex items-center gap-1" style={{ color: COR_BOLHA[n] }}>
@@ -85,7 +85,8 @@ export default function MapaCalor({
 
   return (
     <div className="relative h-full w-full bg-navy-900">
-      <MapContainer bounds={LIMITES} minZoom={5} maxZoom={13} scrollWheelZoom className="h-full w-full bg-navy-900" attributionControl>
+      <MapContainer bounds={LIMITES} minZoom={5} maxZoom={13} scrollWheelZoom zoomControl={false} className="mapa-bi h-full w-full bg-navy-900" attributionControl>
+        <ZoomControl position="topright" />
         <TileLayer url={SATELITE} attribution={ATRIBUICAO} maxNativeZoom={17} />
         <TileLayer url={ROTULOS} maxNativeZoom={13} opacity={0.9} />
         <Enquadrar />
