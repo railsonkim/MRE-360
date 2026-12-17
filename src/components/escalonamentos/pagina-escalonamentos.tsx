@@ -128,6 +128,7 @@ export function PaginaEscalonamentos() {
   const bases = () => [
     base("Fila de escalonamentos (demandas abertas)", "escalonamentos-fila", filaFiltrada, [
       { titulo: "Protocolo", valor: (i) => i.d.protocolo },
+      { titulo: "Nota", valor: (i) => i.d.nota },
       { titulo: "Assunto", valor: (i) => i.d.assunto },
       { titulo: "Origem", valor: (i) => i.d.origem },
       { titulo: "Município", valor: (i) => i.d.municipio },

@@ -40,6 +40,8 @@ export type DemandaKanban = {
   responsavelOriginal: string;
   responsavelAtual: string;
   areaExecutora: string;
+  /** número da nota informado no cadastro (ver store-demandas) */
+  nota?: string;
   proximaAcao?: string;
   /** fotos e arquivos anexados (miniatura aqui; arquivo inteiro no IndexedDB) */
   evidencias?: Evidencia[];
@@ -187,6 +189,7 @@ export function daCadastrada(d: DemandaCadastrada): DemandaKanban {
     responsavelOriginal: d.responsavel,
     responsavelAtual: d.responsavel,
     areaExecutora: d.areaExecutora,
+    nota: d.nota || undefined,
     evidencias: d.evidencias,
     historico: [{ data: d.criadoEm.slice(0, 10), texto: "Cadastro da demanda", autor: d.responsavel }],
   };

@@ -30,6 +30,8 @@ export type InfoDemanda = {
   solicitante?: string;
   categoria?: string;
   descricao?: string;
+  /** número da nota informado no cadastro */
+  nota?: string;
   /** resumo das evidências anexadas (ex.: "2 fotos · 1 e-mail") */
   evidencias?: string;
   /** existe no quadro Kanban: mostra o atalho para abrir lá */
@@ -51,6 +53,7 @@ export function infoDoKanban(d: DemandaKanban): InfoDemanda {
     criticidade: d.emergencial ? `${d.criticidade} · emergencial` : d.criticidade,
     recebimento: br(d.recebimento),
     areaExecutora: d.areaExecutora,
+    nota: d.nota,
     proximaAcao: d.proximaAcao,
     historico: d.historico,
     evidencias: d.evidencias ? resumoEvidencias(d.evidencias) : undefined,
@@ -110,6 +113,7 @@ export function PopupDemanda({ info, onFechar }: { info: InfoDemanda | null; onF
           {nivel && <span className="font-normal text-muted-foreground"> · {nivel.titulo}</span>}
         </Campo>
         <Campo rotulo="Responsável">{info.responsavel}</Campo>
+        <Campo rotulo="Nota">{info.nota ? <span className="tabular">{info.nota}</span> : <span className="font-normal text-muted-foreground">Não informada</span>}</Campo>
         <Campo rotulo="Origem">{info.origem}</Campo>
         <Campo rotulo="Município">{info.municipio}</Campo>
         {info.criticidade && <Campo rotulo="Criticidade">{info.criticidade}</Campo>}

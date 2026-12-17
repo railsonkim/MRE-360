@@ -39,8 +39,22 @@ export type DemandaCadastrada = {
   prazo: string;
   responsavel: string;
   areaExecutora: string;
+  /** Número da nota (ex.: nota SAP 3000615917). Opcional; base de uma funcionalidade futura. */
+  nota?: string;
   evidencias: Evidencia[];
 };
+
+/** Nota: só dígitos, até 12 (as notas do sistema têm 10, ex.: 3000615917). */
+export const NOTA_MAX = 12;
+export const limparNota = (v: string) => v.replace(/\D/g, "").slice(0, NOTA_MAX);
+export function erroNota(v: string): string | undefined {
+  const s = v.trim();
+  if (!s) return undefined;
+  if (!/^\d+$/.test(s)) return "Use só números.";
+  if (s.length < 6) return "Nota muito curta: confira o número (mín. 6 dígitos).";
+  if (s.length > NOTA_MAX) return `Máximo de ${NOTA_MAX} dígitos.`;
+  return undefined;
+}
 
 const CHAVE = "mre360:demandas";
 const VAZIO: DemandaCadastrada[] = [];

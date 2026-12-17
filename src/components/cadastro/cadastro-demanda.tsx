@@ -12,7 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { CabecalhoPagina } from "@/components/shell";
 import { CRITICIDADES, MUNICIPIO_POR_CHAVE, MUNICIPIOS, ORIGENS_CADASTRO, REGIONAL_NOME, type Criticidade, type Origem } from "@/lib/radar";
 import { NIVEIS } from "@/lib/data";
-import { adicionarDemanda, proximoProtocolo, removerDemanda, useDemandas, type DemandaCadastrada, type Evidencia } from "@/lib/store-demandas";
+import { adicionarDemanda, erroNota, limparNota, NOTA_MAX, proximoProtocolo, removerDemanda, useDemandas, type DemandaCadastrada, type Evidencia } from "@/lib/store-demandas";
 import { CampoEvidencias, ICONE_EVIDENCIA } from "./evidencias";
 import { cn } from "@/lib/utils";
 import { linhaClicavel } from "@/components/popup-detalhes";
@@ -53,6 +53,7 @@ type Form = {
   prazo: string;
   responsavel: string;
   areaExecutora: string;
+  nota: string;
   evidencias: Evidencia[];
 };
 
@@ -69,6 +70,7 @@ const formInicial = (): Form => ({
   prazo: emDias(10),
   responsavel: "",
   areaExecutora: AREAS[0],
+  nota: "",
   evidencias: [],
 });
 
@@ -136,6 +138,7 @@ export function CadastroDemanda() {
       solicitante: d.solicitante,
       categoria: d.categoria,
       descricao: d.descricao,
+      nota: d.nota ?? k.nota,
       evidencias: resumoEvidencias(d.evidencias),
     });
   };
@@ -160,6 +163,8 @@ export function CadastroDemanda() {
     if (!form.municipio) er.municipio = "Selecione o município.";
     if (!form.assunto.trim()) er.assunto = "Informe o assunto.";
     if (!form.responsavel.trim()) er.responsavel = "Informe o analista responsável.";
+    const en = erroNota(form.nota);
+    if (en) er.nota = en;
     if (form.prazo < form.recebimento) er.prazo = "O prazo não pode ser anterior ao recebimento.";
     setErros(er);
     if (Object.keys(er).length) return;
@@ -167,6 +172,7 @@ export function CadastroDemanda() {
     const m = MUNICIPIO_POR_CHAVE.get(form.municipio)!;
     const nova: DemandaCadastrada = {
       ...form,
+      nota: form.nota.trim() || undefined,
       origem: form.origem as Origem,
       protocolo: proximoProtocolo(),
       criadoEm: new Date().toISOString(),
@@ -193,7 +199,7 @@ export function CadastroDemanda() {
           <CheckCircle2 />
           <AlertTitle>Demanda {salvo.protocolo} cadastrada</AlertTitle>
           <AlertDescription>
-            {salvo.municipioNome} · {salvo.origem} · vencimento {br(salvo.prazo)} · responsável {salvo.responsavel} (N1).
+            {salvo.municipioNome} · {salvo.origem}{salvo.nota && ` · nota ${salvo.nota}`} · vencimento {br(salvo.prazo)} · responsável {salvo.responsavel} (N1).
           </AlertDescription>
         </Alert>
       )}
@@ -233,6 +239,21 @@ export function CadastroDemanda() {
               </Campo>
               <Campo rotulo="Órgão ou solicitante" ajuda="Ex.: Prefeitura de Marabá, 2ª Promotoria de Justiça">
                 {(id) => <Input id={id} value={form.solicitante} onChange={(e) => set("solicitante", e.target.value)} />}
+              </Campo>
+              <Campo rotulo="Nota" erro={erros.nota} ajuda="Opcional. Número da nota, só dígitos (ex.: 3000615917).">
+                {(id, inv) => (
+                  <Input
+                    id={id}
+                    aria-invalid={inv}
+                    inputMode="numeric"
+                    autoComplete="off"
+                    maxLength={NOTA_MAX}
+                    className="tabular"
+                    value={form.nota}
+                    onChange={(e) => set("nota", limparNota(e.target.value))}
+                    placeholder="Ex.: 3000615917"
+                  />
+                )}
               </Campo>
             </Secao>
 
@@ -381,6 +402,7 @@ export function CadastroDemanda() {
               <dl className="divide-y text-body">
                 {[
                   ["Origem", form.origem || "—"],
+                  ["Nota", form.nota || "—"],
                   ["Município", municipioSel ? `${municipioSel.nome} · ${titulo(municipioSel.regional)}` : "—"],
                   ["Criticidade", form.emergencial ? "Emergencial (acionamento simultâneo)" : form.criticidade],
                   ["Prazo", diasPrazo >= 0 ? `${diasPrazo} dias · vence ${br(form.prazo)}` : "—"],
@@ -443,6 +465,7 @@ export function CadastroDemanda() {
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <TableHead>Protocolo</TableHead>
+                <TableHead>Nota</TableHead>
                 <TableHead>Assunto</TableHead>
                 <TableHead>Município</TableHead>
                 <TableHead>Criticidade</TableHead>
@@ -456,6 +479,7 @@ export function CadastroDemanda() {
               {cadastradas.map((d) => (
                 <TableRow key={d.protocolo} {...linhaClicavel(() => abrir(d), `Ver detalhes de ${d.protocolo}`)}>
                   <TableCell className="font-medium text-azul-800 tabular">{d.protocolo}</TableCell>
+                  <TableCell className="text-muted-foreground tabular">{d.nota || <span className="text-subtle-foreground">—</span>}</TableCell>
                   <TableCell>
                     <span className="block max-w-72 truncate">{d.assunto}</span>
                     <span className="block text-caption text-muted-foreground">{d.origem}</span>
