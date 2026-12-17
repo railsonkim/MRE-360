@@ -170,16 +170,14 @@ export function PaginaMapaCalor({ snowflake }: { snowflake: SinaisSnowflake }) {
               ))}
             </div>
           </CardHeader>
-          <div className="relative z-0 h-[420px]">
-            <MapaLeaflet riscos={riscos} selecionado={municipioSel} onSelecionar={(m) => setSel(m.chave)} />
-          </div>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t px-5 py-3 text-caption text-muted-foreground">
-            {NIVEIS_ORDEM.map((n) => (
-              <span key={n} className="flex items-center gap-1.5">
-                <span className="size-2.5 rounded-full ring-2 ring-white" style={{ backgroundColor: COR_NIVEL[n] }} /> {n}
-              </span>
-            ))}
-            <span className="ml-auto">Tamanho do ponto = quantidade de sinais · clique para detalhar</span>
+          {/* Mesma visão do BI "Mapa de Sinais por Município (Pará)": satélite, bolhas por nível e índice. */}
+          <div className="relative z-0 h-[480px] overflow-hidden rounded-b-lg">
+            <MapaLeaflet
+              riscos={riscos}
+              mostrarSemEvidencias={!nivelFiltro || nivelFiltro === "Sem Evidências"}
+              selecionado={municipioSel}
+              onSelecionar={(m) => setSel(m.chave)}
+            />
           </div>
         </Card>
 

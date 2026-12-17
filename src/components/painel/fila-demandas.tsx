@@ -6,7 +6,9 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { DEMANDAS, NIVEIS, type Status } from "@/lib/data";
+import { DEMANDAS, NIVEIS, type Demanda, type Status } from "@/lib/data";
+import { useQuadro } from "@/lib/kanban";
+import { infoDoKanban, PopupDemanda, type InfoDemanda } from "@/components/popup-demanda";
 import { cn } from "@/lib/utils";
 import { ExtrairBase } from "@/components/extrair-base";
 import { base } from "@/lib/exportar";
@@ -29,6 +31,18 @@ function tomPrazo(p: number, status: Status) {
 export function FilaDemandas() {
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState<(typeof FILTROS)[number]>("Todas");
+  const [aberta, setAberta] = useState<InfoDemanda | null>(null);
+  const quadro = useQuadro();
+
+  // Se a demanda também está no Kanban, o popup mostra os detalhes de lá (histórico, área, próxima ação).
+  const abrir = (d: Demanda) => {
+    const k = quadro.find((x) => x.protocolo === d.protocolo);
+    setAberta(
+      k
+        ? infoDoKanban(k)
+        : { ...d, encerrada: d.status === "Resolvida" },
+    );
+  };
 
   const contagem = (f: (typeof FILTROS)[number]) => (f === "Todas" ? DEMANDAS.length : DEMANDAS.filter((d) => d.status === f).length);
 
@@ -113,7 +127,13 @@ export function FilaDemandas() {
               const nivel = NIVEIS.find((n) => n.id === d.nivel)!;
               const st = STATUS[d.status];
               return (
-                <TableRow key={d.protocolo} className="cursor-pointer">
+                <TableRow
+                  key={d.protocolo}
+                  className="cursor-pointer"
+                  tabIndex={0}
+                  onClick={() => abrir(d)}
+                  onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), abrir(d))}
+                >
                   <TableCell className="font-medium text-navy-800 tabular">{d.protocolo}</TableCell>
                   <TableCell>
                     <span className="block max-w-64 truncate text-foreground">{d.assunto}</span>
@@ -151,6 +171,7 @@ export function FilaDemandas() {
           )}
         </TableBody>
       </Table>
+      <PopupDemanda info={aberta} onFechar={() => setAberta(null)} />
     </Card>
   );
 }
