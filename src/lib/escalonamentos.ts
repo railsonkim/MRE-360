@@ -8,6 +8,7 @@
 import { NIVEIS, type Nivel } from "@/lib/data";
 import { ORDEM_NIVEL, aberta, consumo, daCadastrada, escalonamentoPendente, useQuadro, vencida, type DemandaKanban } from "@/lib/kanban";
 import { useDemandas } from "@/lib/store-demandas";
+import type { AnexoEscalonamento } from "@/lib/anexos-escalonamento";
 
 const DIA = 86_400_000;
 const data = (s: string) => new Date(`${s}T00:00:00`);
@@ -37,6 +38,8 @@ export type RegistroEscalonamento = {
   motivo: string;
   intervencao: string | null;
   acoes: string | null;
+  /** arquivos anexados no escalonamento */
+  anexos: AnexoEscalonamento[];
   /** % do prazo consumido no dia do escalonamento */
   consumoNaData: number;
   /** data limite da régua para sair do nível de origem */
@@ -78,6 +81,7 @@ export function escalonamentosDa(d: DemandaKanban): RegistroEscalonamento[] {
       data: ev.data,
       autor: ev.autor,
       ...detalhar(m[2]),
+      anexos: ev.anexos ?? [],
       consumoNaData: consumo({ recebimento: d.recebimento, prazo: d.prazo, solucaoData: ev.data }),
       limite,
       atraso: dias(limite, ev.data),
