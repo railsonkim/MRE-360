@@ -28,6 +28,7 @@ import {
   type Situacao,
 } from "@/lib/escalonamentos";
 import { cn } from "@/lib/utils";
+import { ListaAnexos } from "@/components/anexos-escalonamento";
 import { infoDoKanban, PopupDemanda, type InfoDemanda } from "@/components/popup-demanda";
 import { linhaClicavel } from "@/components/popup-detalhes";
 
@@ -160,6 +161,7 @@ export function PaginaEscalonamentos() {
       { titulo: "Motivo", valor: (r) => r.motivo },
       { titulo: "Decisão esperada", valor: (r) => r.intervencao },
       { titulo: "Ações anteriores", valor: (r) => r.acoes },
+      { titulo: "Anexos", valor: (r) => r.anexos.map((a) => a.nome).join(" | ") || null },
       { titulo: "Prazo consumido na data (%)", valor: (r) => r.consumoNaData },
       { titulo: "Limite da régua", valor: (r) => r.limite },
       { titulo: "Dentro da régua", valor: (r) => r.atraso <= 0 },
@@ -530,6 +532,7 @@ export function PaginaEscalonamentos() {
                     <TableHead>Demanda</TableHead>
                     <TableHead>De → para</TableHead>
                     <TableHead>Motivo</TableHead>
+                    <TableHead>Anexos</TableHead>
                     <TableHead className="text-right">Prazo usado</TableHead>
                     <TableHead>Régua</TableHead>
                   </TableRow>
@@ -556,6 +559,13 @@ export function PaginaEscalonamentos() {
                       </TableCell>
                       <TableCell className="max-w-56 truncate" title={r.intervencao ? `Decisão esperada: ${r.intervencao}` : undefined}>
                         {r.motivo}
+                      </TableCell>
+                      <TableCell>
+                        {r.anexos.length ? (
+                          <ListaAnexos anexos={r.anexos} compacto className="max-w-64" />
+                        ) : (
+                          <span className="text-caption text-muted-foreground">—</span>
+                        )}
                       </TableCell>
                       <TableCell className="text-right tabular">{r.consumoNaData}%</TableCell>
                       <TableCell>

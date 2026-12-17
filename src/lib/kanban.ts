@@ -7,6 +7,7 @@ import { apagarArquivo } from "@/lib/arquivos";
 import { NIVEIS, type Nivel } from "@/lib/data";
 import type { Criticidade } from "@/lib/radar";
 import type { DemandaCadastrada, Evidencia } from "@/lib/store-demandas";
+import type { AnexoEscalonamento } from "@/lib/anexos-escalonamento";
 
 /** Etapas do ciclo da demanda (colunas do quadro). */
 export const ETAPAS = [
@@ -18,7 +19,8 @@ export const ETAPAS = [
 ] as const;
 export type Etapa = (typeof ETAPAS)[number]["id"];
 
-export type Evento = { data: string; texto: string; autor: string };
+/** Evento do histórico. `anexos`: arquivos enviados junto com um escalonamento. */
+export type Evento = { data: string; texto: string; autor: string; anexos?: AnexoEscalonamento[] };
 
 export type DemandaKanban = {
   protocolo: string;

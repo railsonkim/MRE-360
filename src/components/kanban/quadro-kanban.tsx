@@ -47,6 +47,7 @@ import {
   vencida,
   type DemandaKanban,
   type Etapa,
+  type Evento,
 } from "@/lib/kanban";
 import { useDemandas, type Evidencia } from "@/lib/store-demandas";
 import { CampoEvidencias, lerArquivos } from "@/components/cadastro/evidencias";
@@ -54,6 +55,8 @@ import { VisualizadorEvidencia } from "@/components/cadastro/visualizador-eviden
 import { cn } from "@/lib/utils";
 import { ExtrairBase } from "@/components/extrair-base";
 import { base } from "@/lib/exportar";
+import { CampoAnexos, ListaAnexos } from "@/components/anexos-escalonamento";
+import { enviarAnexos } from "@/lib/anexos-escalonamento";
 
 type Agrupar = "etapa" | "nivel";
 type Coluna = { id: string; titulo: string; descricao: string; Icone: typeof Inbox; itens: DemandaKanban[] };
@@ -100,8 +103,8 @@ type Pendente =
   | { tipo: "solucao"; d: DemandaKanban }
   | { tipo: "encerrar"; d: DemandaKanban };
 
-function registrar(d: DemandaKanban, texto: string, mudancas: Partial<DemandaKanban>, autor = "Frederico Nolasco") {
-  return salvarDemanda({ ...d, ...mudancas, historico: [...d.historico, { data: hojeISO(), texto, autor }] });
+function registrar(d: DemandaKanban, texto: string, mudancas: Partial<DemandaKanban>, autor = "Frederico Nolasco", extra?: Pick<Evento, "anexos">) {
+  return salvarDemanda({ ...d, ...mudancas, historico: [...d.historico, { data: hojeISO(), texto, autor, ...extra }] });
 }
 
 /** Mover sem formulário (voltar etapa, devolver a nível inferior, iniciar tratamento). */
@@ -857,6 +860,7 @@ function Detalhe({
               <li key={i} className="relative">
                 <span className="absolute top-1.5 -left-[21px] size-2.5 rounded-full border-2 border-card bg-azul-700" />
                 <p className="text-body text-foreground">{h.texto}</p>
+                {h.anexos && <ListaAnexos anexos={h.anexos} className="my-1.5" />}
                 <p className="text-caption text-muted-foreground">
                   {br(h.data)} · {h.autor}
                 </p>
@@ -890,6 +894,9 @@ function DialogoAcao({ p, onFechar }: { p: Pendente; onFechar: () => void }) {
   const [solucao, setSolucao] = useState("");
   const [evidencia, setEvidencia] = useState(false);
   const [retorno, setRetorno] = useState(false);
+  const [arquivos, setArquivos] = useState<File[]>([]);
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState("");
   // lê a versão atual (o usuário pode anexar evidência dentro do próprio diálogo)
   const quadro = useQuadro();
   const d = quadro.find((x) => x.protocolo === p.d.protocolo) ?? p.d;
@@ -899,15 +906,26 @@ function DialogoAcao({ p, onFechar }: { p: Pendente; onFechar: () => void }) {
   const valido =
     p.tipo === "escalonar" ? motivo && intervencao.trim() : p.tipo === "solucao" ? solucao.trim() : evidencia && qtdEvid > 0 && retorno && (d.resolvidaEm || solucao.trim());
 
-  const confirmar = () => {
-    if (!valido) return;
+  const confirmar = async () => {
+    if (!valido || enviando) return;
     if (p.tipo === "escalonar") {
-      registrar(d, `Escalonamento ${p.para} – ${NOME_NIVEL[p.para]}: ${motivo}. Intervenção: ${intervencao.trim()}${acoes.trim() ? `. Ações anteriores: ${acoes.trim()}` : ""}`, {
-        nivel: p.para,
-        etapa: "intervencao",
-        responsavelAtual: RESPONSAVEL_NIVEL[p.para],
-        proximaAcao: intervencao.trim(),
-      });
+      setErro("");
+      setEnviando(true);
+      let anexos;
+      try {
+        anexos = await enviarAnexos(d.protocolo, p.para, arquivos);
+      } catch (e) {
+        setErro((e as Error).message);
+        setEnviando(false);
+        return;
+      }
+      registrar(
+        d,
+        `Escalonamento ${p.para} – ${NOME_NIVEL[p.para]}: ${motivo}. Intervenção: ${intervencao.trim()}${acoes.trim() ? `. Ações anteriores: ${acoes.trim()}` : ""}`,
+        { nivel: p.para, etapa: "intervencao", responsavelAtual: RESPONSAVEL_NIVEL[p.para], proximaAcao: intervencao.trim() },
+        undefined,
+        anexos.length ? { anexos } : undefined,
+      );
     } else if (p.tipo === "solucao") {
       registrar(d, `Solução registrada no ${d.nivel}: ${solucao.trim()}`, { etapa: "validacao", resolvidaEm: d.nivel, solucaoData: hojeISO() });
     } else {
@@ -921,7 +939,7 @@ function DialogoAcao({ p, onFechar }: { p: Pendente; onFechar: () => void }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-foreground/30 p-4" onClick={onFechar}>
+    <div className="fixed inset-0 z-50 grid place-items-center bg-foreground/30 p-4" onClick={() => !enviando && onFechar()}>
       <form
         role="dialog"
         aria-label={titulo}
@@ -961,6 +979,11 @@ function DialogoAcao({ p, onFechar }: { p: Pendente; onFechar: () => void }) {
                 <span className="text-caption font-medium">Decisão ou intervenção necessária do {p.para} *</span>
                 <textarea value={intervencao} onChange={(e) => setIntervencao(e.target.value)} rows={2} className={campoCls} required />
               </label>
+              <div className="space-y-1">
+                <span className="text-caption font-medium">Anexos (ofício, e-mail, fotos, planilha)</span>
+                <CampoAnexos valor={arquivos} onChange={setArquivos} desativado={enviando} />
+              </div>
+              {erro && <p className="rounded-md bg-destructive-bg px-3 py-2 text-caption text-destructive">{erro}</p>}
             </>
           )}
           {(p.tipo === "solucao" || (p.tipo === "encerrar" && !d.resolvidaEm)) && (
@@ -991,11 +1014,11 @@ function DialogoAcao({ p, onFechar }: { p: Pendente; onFechar: () => void }) {
           )}
         </div>
         <div className="flex justify-end gap-2 border-t px-5 py-3">
-          <Button type="button" variant="outline" onClick={onFechar}>
+          <Button type="button" variant="outline" onClick={onFechar} disabled={enviando}>
             Cancelar
           </Button>
-          <Button type="submit" disabled={!valido}>
-            Confirmar
+          <Button type="submit" disabled={!valido || enviando}>
+            {enviando ? (arquivos.length ? "Enviando anexos…" : "Salvando…") : "Confirmar"}
           </Button>
         </div>
       </form>

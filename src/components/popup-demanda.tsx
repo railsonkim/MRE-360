@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { Campo, Campos, Modal } from "@/components/popup-detalhes";
+import { ListaAnexos } from "@/components/anexos-escalonamento";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -72,6 +73,7 @@ export function PopupDemanda({ info, onFechar }: { info: InfoDemanda | null; onF
   if (!info) return null;
   const nivel = NIVEIS.find((n) => n.id === info.nivel);
   const eventos = (info.historico ?? []).slice(-3).reverse();
+  const comAnexos = (info.historico ?? []).filter((e) => e.anexos?.length).reverse();
 
   return (
     <Modal
@@ -127,6 +129,22 @@ export function PopupDemanda({ info, onFechar }: { info: InfoDemanda | null; onF
         <div className="rounded-md border bg-muted/40 px-3 py-2">
           <div className="text-caption text-muted-foreground">Próxima ação</div>
           <div className="text-body">{info.proximaAcao}</div>
+        </div>
+      )}
+
+      {comAnexos.length > 0 && (
+        <div>
+          <div className="mb-1.5 text-caption font-medium text-muted-foreground">Anexos dos escalonamentos</div>
+          <ul className="space-y-2">
+            {comAnexos.map((e, i) => (
+              <li key={i}>
+                <span className="text-caption text-muted-foreground tabular">
+                  {br(e.data.slice(0, 10))} · {e.texto.split(":")[0]} · {e.autor}
+                </span>
+                <ListaAnexos anexos={e.anexos!} className="mt-1" />
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 
