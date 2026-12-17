@@ -11,6 +11,7 @@ import type { DadosBacklog, DadosFechados, LinhaFechados } from "@/lib/tipos-sno
 import { linhaClicavel } from "@/components/popup-detalhes";
 import { PopupGrupo, type Grupo } from "./popup-nota";
 import { cn } from "@/lib/utils";
+import { CARTAO_ROLAVEL, ColunaRolavel, CONTEUDO_ROLAVEL } from "./kit";
 
 type Linha = LinhaFechados;
 // Somente Regional Sul (MUNICIPIO_POR_CHAVE contém apenas os municípios da regional)
@@ -159,154 +160,154 @@ export function AnaliseFechados({ servico, dados, backlog }: { servico: string; 
         <Indicador rotulo={`Municípios acima de ${LIMITE_CRITICO}%`} valor={fmt(acimaLimite)} detalhe="de serviços fora do prazo" Icone={MapPinned} chip="bg-warning-bg text-warning" />
       </section>
 
+      {/* Evolução + resumo mensal empilhados à esquerda; a lista de serviços (longa) acompanha a altura deles e rola por dentro. */}
       <section className="grid gap-4 xl:grid-cols-12">
-        <Card className="xl:col-span-7">
-          <CardHeader>
-            <div>
-              <CardTitle>Evolução mensal</CardTitle>
-              <CardDescription>Serviços fechados no prazo e fora do prazo</CardDescription>
-            </div>
-            <div className="flex flex-wrap gap-3 text-caption text-muted-foreground">
-              <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-azul-700" /> No prazo</span>
-              <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-destructive" /> Fora do prazo</span>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="overflow-x-auto"><div className="min-w-[520px]">
-            <div className="flex h-56 items-end gap-4 border-b pb-px">
-              {porMes.map((m) => (
-                <div key={m.chave} className="group flex h-full flex-1 flex-col items-center justify-end gap-1" title={`${rotuloMes(m.chave)}: ${fmt(m.total)} fechados · ${fmt(m.fora)} fora do prazo (${fmtPct(m.pct)})`}>
-                  <span className="text-caption font-medium tabular">{fmtPct(m.pct)}</span>
-                  <div className="flex w-full max-w-14 flex-col gap-0.5" style={{ height: `${(m.total / maxMes) * 82}%` }}>
-                    <div className="rounded-t-[4px] bg-destructive" style={{ height: `${pct(m.fora, m.total)}%`, minHeight: 2 }} />
-                    <div className="flex-1 bg-azul-700 group-hover:bg-azul-900" />
+        <div className="flex min-w-0 flex-col gap-4 xl:col-span-7">
+          <Card>
+            <CardHeader>
+              <div>
+                <CardTitle>Evolução mensal</CardTitle>
+                <CardDescription>Serviços fechados no prazo e fora do prazo</CardDescription>
+              </div>
+              <div className="flex flex-wrap gap-3 text-caption text-muted-foreground">
+                <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-azul-700" /> No prazo</span>
+                <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-destructive" /> Fora do prazo</span>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="overflow-x-auto"><div className="min-w-[520px]">
+              <div className="flex h-56 items-end gap-4 border-b pb-px">
+                {porMes.map((m) => (
+                  <div key={m.chave} className="group flex h-full flex-1 flex-col items-center justify-end gap-1" title={`${rotuloMes(m.chave)}: ${fmt(m.total)} fechados · ${fmt(m.fora)} fora do prazo (${fmtPct(m.pct)})`}>
+                    <span className="text-caption font-medium tabular">{fmtPct(m.pct)}</span>
+                    <div className="flex w-full max-w-14 flex-col gap-0.5" style={{ height: `${(m.total / maxMes) * 82}%` }}>
+                      <div className="rounded-t-[4px] bg-destructive" style={{ height: `${pct(m.fora, m.total)}%`, minHeight: 2 }} />
+                      <div className="flex-1 bg-azul-700 group-hover:bg-azul-900" />
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
-            <div className="mt-2 flex gap-4">
-              {porMes.map((m) => (
-                <span key={m.chave} className="flex-1 text-center text-caption text-muted-foreground">
-                  {rotuloMes(m.chave)}
-                </span>
-              ))}
-            </div>
-            </div></div>
-            <p className="mt-3 text-caption text-muted-foreground">Rótulo acima de cada coluna: percentual fora do prazo no mês.</p>
-          </CardContent>
-        </Card>
-
-        <Card className="xl:col-span-5">
-          <CardHeader>
-            <div>
-              <CardTitle>Fora do prazo por serviço</CardTitle>
-              <CardDescription>Percentual de serviços fechados após o prazo</CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <ul className="divide-y">
-              {porServico.map((s) => {
-                const f = faixa(s.pct);
-                return (
-                  <li
-                    key={s.chave}
-                    {...linhaClicavel(() => abrirServico(s), `Ver detalhes de ${s.chave}`, "-mx-2 grid grid-cols-[1fr_6rem_3.5rem] items-center gap-3 rounded-md px-2 py-2.5 text-body hover:bg-muted/70")}
-                    title={`${s.chave}: ${fmt(s.fora)} de ${fmt(s.total)} · clique para detalhar`}
-                  >
-                    <span className="truncate">{s.chave}</span>
-                    <Progress value={(s.pct / 20) * 100} tone={f.tone} marker={(LIMITE_CRITICO / 20) * 100} />
-                    <span className="text-right font-medium tabular">{fmtPct(s.pct)}</span>
-                  </li>
-                );
-              })}
-            </ul>
-            <p className="mt-2 text-caption text-muted-foreground">Escala 0–20%. O traço marca o limite de {LIMITE_CRITICO}%.</p>
-          </CardContent>
-        </Card>
+                ))}
+              </div>
+              <div className="mt-2 flex gap-4">
+                {porMes.map((m) => (
+                  <span key={m.chave} className="flex-1 text-center text-caption text-muted-foreground">
+                    {rotuloMes(m.chave)}
+                  </span>
+                ))}
+              </div>
+              </div></div>
+              <p className="mt-3 text-caption text-muted-foreground">Rótulo acima de cada coluna: percentual fora do prazo no mês.</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="border-b pb-4">
+              <div>
+                <CardTitle>Resumo mensal</CardTitle>
+                <CardDescription>Fechados e percentual fora do prazo por mês · clique para detalhar</CardDescription>
+              </div>
+            </CardHeader>
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead>Mês</TableHead>
+                  <TableHead className="text-right">Fechados</TableHead>
+                  <TableHead className="text-right">% fora</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {[...porMes].reverse().map((r) => {
+                  const f = faixa(r.pct);
+                  return (
+                    <TableRow key={r.chave} {...linhaClicavel(() => abrirMes(r), `Ver detalhes de ${rotuloMes(r.chave)}`)}>
+                      <TableCell className="font-medium">{rotuloMes(r.chave)}</TableCell>
+                      <TableCell className="text-right tabular">{fmt(r.total)}</TableCell>
+                      <TableCell className="text-right">
+                        <span className={cn("inline-flex items-center gap-1 font-medium tabular", f.tone === "destructive" ? "text-destructive" : f.tone === "warning" ? "text-warning" : "text-success")}>
+                          <f.Icone className="size-3.5" /> {fmtPct(r.pct)}
+                        </span>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </Card>
+        </div>
+        <ColunaRolavel className="xl:col-span-5">
+          <Card className={CARTAO_ROLAVEL}>
+            <CardHeader>
+              <div>
+                <CardTitle>Fora do prazo por serviço</CardTitle>
+                <CardDescription>Percentual de serviços fechados após o prazo · {fmt(porServico.length)} serviços</CardDescription>
+              </div>
+            </CardHeader>
+            <CardContent className={CONTEUDO_ROLAVEL}>
+              <ul className="divide-y">
+                {porServico.map((s) => {
+                  const f = faixa(s.pct);
+                  return (
+                    <li
+                      key={s.chave}
+                      {...linhaClicavel(() => abrirServico(s), `Ver detalhes de ${s.chave}`, "-mx-2 grid grid-cols-[1fr_6rem_3.5rem] items-center gap-3 rounded-md px-2 py-2.5 text-body hover:bg-muted/70")}
+                      title={`${s.chave}: ${fmt(s.fora)} de ${fmt(s.total)} · clique para detalhar`}
+                    >
+                      <span className="truncate">{s.chave}</span>
+                      <Progress value={(s.pct / 20) * 100} tone={f.tone} marker={(LIMITE_CRITICO / 20) * 100} />
+                      <span className="text-right font-medium tabular">{fmtPct(s.pct)}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </CardContent>
+            <p className="border-t px-5 py-2.5 text-caption text-muted-foreground">Escala 0–20%. O traço marca o limite de {LIMITE_CRITICO}%.</p>
+          </Card>
+        </ColunaRolavel>
       </section>
 
-      <section className="grid gap-4 xl:grid-cols-12">
-        <Card className="xl:col-span-8">
-          <CardHeader className="border-b pb-4">
-            <div>
-              <CardTitle>Municípios com mais serviços fora do prazo</CardTitle>
-              <CardDescription>Faixas: até {LIMITE_ATENCAO}% no limite · até {LIMITE_CRITICO}% atenção · acima de {LIMITE_CRITICO}% crítico</CardDescription>
-            </div>
-          </CardHeader>
-          <Table>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead>Município</TableHead>
-                <TableHead>Regional</TableHead>
-                <TableHead className="text-right">Fechados</TableHead>
-                <TableHead className="text-right">Fora do prazo</TableHead>
-                <TableHead className="w-48">% fora do prazo</TableHead>
-                <TableHead>Situação</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {porMunicipio.slice(0, 12).map((m) => {
-                const mun = MUNICIPIO_POR_CHAVE.get(m.chave);
-                const f = faixa(m.pct);
-                return (
-                  <TableRow key={m.chave} {...linhaClicavel(() => abrirMunicipio(m), `Ver detalhes de ${mun?.nome ?? m.chave}`)}>
-                    <TableCell className="font-medium">{mun?.nome ?? "Não identificado"}</TableCell>
-                    <TableCell className="text-muted-foreground">{mun ? titulo(mun.regional) : "—"}</TableCell>
-                    <TableCell className="text-right tabular">{fmt(m.total)}</TableCell>
-                    <TableCell className="text-right tabular">{fmt(m.fora)}</TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2.5">
-                        <Progress value={(m.pct / 20) * 100} tone={f.tone} className="w-24" />
-                        <span className="text-caption font-medium tabular">{fmtPct(m.pct)}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={f.variant}>
-                        <f.Icone /> {f.rotulo}
-                      </Badge>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </Card>
-
-        <Card className="xl:col-span-4">
-          <CardHeader className="border-b pb-4">
-            <div>
-              <CardTitle>Resumo mensal</CardTitle>
-              <CardDescription>Fechados e percentual fora do prazo por mês · clique para detalhar</CardDescription>
-            </div>
-          </CardHeader>
-          {/* A tabela estica até a altura da lista de municípios ao lado, sem vão no pé do cartão. */}
-          <Table containerClassName="xl:flex-1" className="xl:h-full">
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead>Mês</TableHead>
-                <TableHead className="text-right">Fechados</TableHead>
-                <TableHead className="text-right">% fora</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {[...porMes].reverse().map((r) => {
-                const f = faixa(r.pct);
-                return (
-                  <TableRow key={r.chave} {...linhaClicavel(() => abrirMes(r), `Ver detalhes de ${rotuloMes(r.chave)}`)}>
-                    <TableCell className="font-medium">{rotuloMes(r.chave)}</TableCell>
-                    <TableCell className="text-right tabular">{fmt(r.total)}</TableCell>
-                    <TableCell className="text-right">
-                      <span className={cn("inline-flex items-center gap-1 font-medium tabular", f.tone === "destructive" ? "text-destructive" : f.tone === "warning" ? "text-warning" : "text-success")}>
-                        <f.Icone className="size-3.5" /> {fmtPct(r.pct)}
-                      </span>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </Card>
-      </section>
+      <Card>
+        <CardHeader className="border-b pb-4">
+          <div>
+            <CardTitle>Municípios com mais serviços fora do prazo</CardTitle>
+            <CardDescription>Faixas: até {LIMITE_ATENCAO}% no limite · até {LIMITE_CRITICO}% atenção · acima de {LIMITE_CRITICO}% crítico</CardDescription>
+          </div>
+        </CardHeader>
+        <Table>
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead>Município</TableHead>
+              <TableHead>Regional</TableHead>
+              <TableHead className="text-right">Fechados</TableHead>
+              <TableHead className="text-right">Fora do prazo</TableHead>
+              <TableHead className="w-48">% fora do prazo</TableHead>
+              <TableHead>Situação</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {porMunicipio.slice(0, 12).map((m) => {
+              const mun = MUNICIPIO_POR_CHAVE.get(m.chave);
+              const f = faixa(m.pct);
+              return (
+                <TableRow key={m.chave} {...linhaClicavel(() => abrirMunicipio(m), `Ver detalhes de ${mun?.nome ?? m.chave}`)}>
+                  <TableCell className="font-medium">{mun?.nome ?? "Não identificado"}</TableCell>
+                  <TableCell className="text-muted-foreground">{mun ? titulo(mun.regional) : "—"}</TableCell>
+                  <TableCell className="text-right tabular">{fmt(m.total)}</TableCell>
+                  <TableCell className="text-right tabular">{fmt(m.fora)}</TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-2.5">
+                      <Progress value={(m.pct / 20) * 100} tone={f.tone} className="w-24" />
+                      <span className="text-caption font-medium tabular">{fmtPct(m.pct)}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={f.variant}>
+                      <f.Icone /> {f.rotulo}
+                    </Badge>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </Card>
       <PopupGrupo grupo={grupo} dataBase={backlog?.dataBase ?? dados.geradoEm?.slice(0, 10) ?? ""} onFechar={() => setGrupo(null)} />
     </>
   );

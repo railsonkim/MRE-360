@@ -13,7 +13,7 @@ import type { DadosBacklog, LinhaBacklog } from "@/lib/tipos-snowflake";
 import { ExtrairBase } from "@/components/extrair-base";
 import { base as criarBase } from "@/lib/exportar";
 import { linhaClicavel } from "@/components/popup-detalhes";
-import { fmt, fmtBRL, fmtPct, Indicador, ListaBarras, soma } from "./kit";
+import { CARTAO_ROLAVEL, ColunaRolavel, CONTEUDO_ROLAVEL, fmt, fmtBRL, fmtPct, Indicador, ListaBarras, soma } from "./kit";
 import { grupoDeNotas, PopupGrupo, PopupNota, type Grupo } from "./popup-nota";
 
 type Linha = LinhaBacklog;
@@ -186,214 +186,218 @@ export function PaginaBacklog({ dados }: { dados: DadosBacklog }) {
         <Indicador rotulo="Atraso médio" valor={`${atrasoMedio.toFixed(1).replace(".", ",")} dias`} detalhe="entre os fora do prazo" Icone={Hourglass} tom="atencao" onAbrir={() => abrir("Indicador", "Atraso médio", linhas, true)} />
       </section>
 
+      {/* Listas longas acompanham a altura da coluna vizinha e rolam por dentro (sem vão branco ao lado). */}
       <section className="grid gap-4 xl:grid-cols-12">
-        <Card className="xl:col-span-7">
-          <CardHeader>
-            <div>
-              <CardTitle>Backlog com obras</CardTitle>
-              <CardDescription>Serviços pendentes por serviço · com obra × sem obra</CardDescription>
-            </div>
-            <div className="flex flex-wrap gap-3 text-caption text-muted-foreground">
-              <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-azul-700" /> Com obra</span>
-              <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-azul-300" /> Sem obra</span>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <ul className="-mx-2 space-y-0.5">
-              {obrasPorServico.map((s) => (
-                <li
-                  key={s.servico}
-                  {...linhaClicavel(
-                    () => abrir("Backlog com obras", s.servico, linhas.filter((l) => l.servico === s.servico && l.obra)),
-                    `${s.servico}: ver as notas com obra`,
-                    "group grid grid-cols-[minmax(0,8rem)_1fr_auto] sm:grid-cols-[16rem_1fr_auto] items-center gap-3 rounded-md px-2 py-1 text-body hover:bg-muted/70",
-                  )}
-                  title={`${s.servico}: ${s.com} com obra · ${s.sem} sem obra · clique para ver as notas com obra`}
-                >
-                  <span className="truncate text-muted-foreground group-hover:text-foreground">{s.servico}</span>
-                  <span className="flex h-4 gap-0.5">
-                    {s.com > 0 && <span className="h-full rounded-l-[2px] bg-azul-700" style={{ width: `${(s.com / maxObra) * 100}%` }} />}
-                    {s.sem > 0 && <span className="h-full rounded-r-[4px] bg-azul-300" style={{ width: `${(s.sem / maxObra) * 100}%` }} />}
-                  </span>
-                  <span className="text-right font-medium tabular">
-                    {fmt(s.com)}
-                    <button
-                      type="button"
-                      title={`${s.servico}: ver todas as notas (com e sem obra)`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        abrir("Backlog por serviço", s.servico, linhas.filter((l) => l.servico === s.servico));
-                      }}
-                      className="ml-1 text-caption font-normal text-muted-foreground hover:text-foreground hover:underline"
-                    >
-                      / {fmt(s.com + s.sem)}
-                    </button>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
-
-        <Card className="xl:col-span-5">
-          <CardHeader>
-            <div>
-              <CardTitle>Backlog por status CCS</CardTitle>
-              <CardDescription>Todos os status existentes · quantidade e quantos já estão fora do prazo</CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <ul className="-mx-2 space-y-1">
-              {status.map((s) => (
-                <li
-                  key={s.chave}
-                  {...linhaClicavel(
-                    () => abrir("Status CCS", s.chave, base.filter((l) => l.statusCcs === s.chave)),
-                    `${s.chave}: ver as notas`,
-                    `rounded-md px-2 py-1 hover:bg-muted/70 ${statusSel.length && !statusSel.includes(s.chave) ? "opacity-40" : ""}`,
-                  )}
-                  title={`${s.chave}: ${s.valor} pendentes, ${s.fora} fora do prazo · clique para ver as notas`}
-                >
-                  <div className="flex items-baseline justify-between text-body">
-                    <span>{s.chave}</span>
-                    <span className="tabular">
-                      <span className="font-medium">{fmt(s.valor)}</span>
+        <ColunaRolavel className="xl:col-span-7">
+          <Card className={CARTAO_ROLAVEL}>
+            <CardHeader>
+              <div>
+                <CardTitle>Backlog com obras</CardTitle>
+                <CardDescription>Serviços pendentes por serviço · com obra × sem obra · {fmt(obrasPorServico.length)} serviços</CardDescription>
+              </div>
+              <div className="flex flex-wrap gap-3 text-caption text-muted-foreground">
+                <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-azul-700" /> Com obra</span>
+                <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-azul-300" /> Sem obra</span>
+              </div>
+            </CardHeader>
+            <CardContent className={CONTEUDO_ROLAVEL}>
+              <ul className="-mx-2 space-y-0.5">
+                {obrasPorServico.map((s) => (
+                  <li
+                    key={s.servico}
+                    {...linhaClicavel(
+                      () => abrir("Backlog com obras", s.servico, linhas.filter((l) => l.servico === s.servico && l.obra)),
+                      `${s.servico}: ver as notas com obra`,
+                      "group grid grid-cols-[minmax(0,8rem)_1fr_auto] sm:grid-cols-[16rem_1fr_auto] items-center gap-3 rounded-md px-2 py-1 text-body hover:bg-muted/70",
+                    )}
+                    title={`${s.servico}: ${s.com} com obra · ${s.sem} sem obra · clique para ver as notas com obra`}
+                  >
+                    <span className="truncate text-muted-foreground group-hover:text-foreground">{s.servico}</span>
+                    <span className="flex h-4 gap-0.5">
+                      {s.com > 0 && <span className="h-full rounded-l-[2px] bg-azul-700" style={{ width: `${(s.com / maxObra) * 100}%` }} />}
+                      {s.sem > 0 && <span className="h-full rounded-r-[4px] bg-azul-300" style={{ width: `${(s.sem / maxObra) * 100}%` }} />}
+                    </span>
+                    <span className="text-right font-medium tabular">
+                      {fmt(s.com)}
                       <button
                         type="button"
-                        title={`${s.chave}: ver só as notas fora do prazo`}
+                        title={`${s.servico}: ver todas as notas (com e sem obra)`}
                         onClick={(e) => {
                           e.stopPropagation();
-                          abrir("Status CCS", s.chave, base.filter((l) => l.statusCcs === s.chave), true);
+                          abrir("Backlog por serviço", s.servico, linhas.filter((l) => l.servico === s.servico));
                         }}
-                        className="ml-2 text-caption text-destructive hover:underline"
+                        className="ml-1 text-caption font-normal text-muted-foreground hover:text-foreground hover:underline"
                       >
-                        {fmt(s.fora)} fora
+                        / {fmt(s.com + s.sem)}
                       </button>
                     </span>
-                  </div>
-                  <div className="mt-1 flex h-2 gap-0.5 overflow-hidden rounded-full bg-muted">
-                    <span className="h-full bg-destructive" style={{ width: `${(s.fora / maxStatus) * 100}%` }} />
-                    <span className="h-full bg-azul-700" style={{ width: `${((s.valor - s.fora) / maxStatus) * 100}%` }} />
-                  </div>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-4 flex flex-wrap gap-3 text-caption text-muted-foreground">
-              <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-destructive" /> Fora do prazo</span>
-              <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-azul-700" /> No prazo</span>
-            </div>
-          </CardContent>
-        </Card>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        </ColunaRolavel>
+        <div className="flex min-w-0 flex-col gap-4 xl:col-span-5">
+          <Card>
+            <CardHeader>
+              <div>
+                <CardTitle>Status do prazo</CardTitle>
+                <CardDescription>Situação regulatória de cada nota pendente</CardDescription>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <ListaBarras
+                itens={[
+                  { chave: "Fora do prazo (FP)", valor: fora.length, id: "fp" },
+                  { chave: "No prazo (NP)", valor: linhas.length - fora.length, id: "np" },
+                ]}
+                onAbrir={(i) => abrir("Status do prazo", i.chave, i.id === "fp" ? fora : linhas.filter((l) => !l.foraPrazo))}
+                colunaRotulo="10rem"
+                tom="bg-azul-700"
+              />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <div>
+                <CardTitle>Backlog por status CCS</CardTitle>
+                <CardDescription>Todos os status existentes · quantidade e quantos já estão fora do prazo</CardDescription>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <ul className="-mx-2 space-y-1">
+                {status.map((s) => (
+                  <li
+                    key={s.chave}
+                    {...linhaClicavel(
+                      () => abrir("Status CCS", s.chave, base.filter((l) => l.statusCcs === s.chave)),
+                      `${s.chave}: ver as notas`,
+                      `rounded-md px-2 py-1 hover:bg-muted/70 ${statusSel.length && !statusSel.includes(s.chave) ? "opacity-40" : ""}`,
+                    )}
+                    title={`${s.chave}: ${s.valor} pendentes, ${s.fora} fora do prazo · clique para ver as notas`}
+                  >
+                    <div className="flex items-baseline justify-between text-body">
+                      <span>{s.chave}</span>
+                      <span className="tabular">
+                        <span className="font-medium">{fmt(s.valor)}</span>
+                        <button
+                          type="button"
+                          title={`${s.chave}: ver só as notas fora do prazo`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            abrir("Status CCS", s.chave, base.filter((l) => l.statusCcs === s.chave), true);
+                          }}
+                          className="ml-2 text-caption text-destructive hover:underline"
+                        >
+                          {fmt(s.fora)} fora
+                        </button>
+                      </span>
+                    </div>
+                    <div className="mt-1 flex h-2 gap-0.5 overflow-hidden rounded-full bg-muted">
+                      <span className="h-full bg-destructive" style={{ width: `${(s.fora / maxStatus) * 100}%` }} />
+                      <span className="h-full bg-azul-700" style={{ width: `${((s.valor - s.fora) / maxStatus) * 100}%` }} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-4 flex flex-wrap gap-3 text-caption text-muted-foreground">
+                <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-destructive" /> Fora do prazo</span>
+                <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-azul-700" /> No prazo</span>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       </section>
 
       <section className="grid gap-4 xl:grid-cols-12">
-        <Card className="xl:col-span-5">
-          <CardHeader>
-            <div>
-              <CardTitle>Status do prazo</CardTitle>
-              <CardDescription>Situação regulatória de cada nota pendente</CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <ListaBarras
-              itens={[
-                { chave: "Fora do prazo (FP)", valor: fora.length, id: "fp" },
-                { chave: "No prazo (NP)", valor: linhas.length - fora.length, id: "np" },
-              ]}
-              onAbrir={(i) => abrir("Status do prazo", i.chave, i.id === "fp" ? fora : linhas.filter((l) => !l.foraPrazo))}
-              colunaRotulo="10rem"
-              tom="bg-azul-700"
-            />
-          </CardContent>
-        </Card>
-        <Card className="xl:col-span-7">
-          <CardHeader>
-            <div>
-              <CardTitle>Medida pendente (todos os status)</CardTitle>
-              <CardDescription>
-                {fmt(medidas.length)} medidas diferentes · quantidade e quantas estão fora do prazo
-              </CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <ListaBarras
-              itens={medidas.map((m) => ({ ...m, detalhe: `${fmt(fora.filter((l) => (l.medida ?? SEM_MEDIDA) === m.chave).length)} fora` }))}
-              colunaRotulo="16rem"
-              detalheFora
-              onAbrir={(i, soFora) => abrir("Medida pendente", i.chave, linhas.filter((l) => (l.medida ?? SEM_MEDIDA) === i.chave), soFora)}
-            />
-          </CardContent>
-        </Card>
-      </section>
-
-      <section className="grid gap-4 xl:grid-cols-12">
-        <Card className="xl:col-span-5">
-          <CardHeader>
-            <div>
-              <CardTitle>Pendência de manutenção</CardTitle>
-              <CardDescription>
-                {fmt(manutencao.length)} serviços na gerência de Manutenção · multa potencial{" "}
-                {fmtBRL(manutencao.filter((l) => l.foraPrazo).reduce((a, l) => a + l.valorMulta, 0), true)}
-              </CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <ListaBarras
-              itens={contar(manutencao, (l) => l.medida ?? SEM_MEDIDA).map((p) => ({
-                ...p,
-                detalhe: `${fmt(manutencao.filter((l) => (l.medida ?? SEM_MEDIDA) === p.chave && l.foraPrazo).length)} fora`,
-              }))}
-              colunaRotulo="10rem"
-              tom="bg-warning"
-              detalheFora
-              onAbrir={(i, soFora) =>
-                abrir("Pendência de manutenção", i.chave, manutencao.filter((l) => (l.medida ?? SEM_MEDIDA) === i.chave), soFora)
-              }
-            />
-          </CardContent>
-        </Card>
-
-        <Card className="xl:col-span-7">
-          <CardHeader>
-            <div>
-              <CardTitle>Aging do backlog</CardTitle>
-              <CardDescription>Dias além do prazo regulatório</CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="flex h-3 gap-0.5 overflow-hidden rounded-full">
-              {faixas.filter((f) => f.qtd).map((f) => (
-                <button
-                  key={f.rotulo}
-                  type="button"
-                  onClick={() => abrir("Aging do backlog", f.rotulo, f.notas)}
-                  className={`${f.cor} hover:opacity-80`}
-                  style={{ width: `${(f.qtd / Math.max(1, linhas.length)) * 100}%` }}
-                  title={`${f.rotulo}: ${f.qtd} · clique para ver as notas`}
-                  aria-label={`${f.rotulo}: ver ${f.qtd} notas`}
-                />
-              ))}
-            </div>
-            <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
-              {faixas.map((f) => (
-                <li
-                  key={f.rotulo}
-                  {...linhaClicavel(
-                    () => abrir("Aging do backlog", f.rotulo, f.notas),
-                    `${f.rotulo}: ver as notas`,
-                    "rounded-md border p-3 transition-colors hover:border-azul-300 hover:bg-azul-50/40",
-                  )}
-                >
-                  <span className="flex items-center gap-1.5 text-caption text-muted-foreground">
-                    <span className={`size-2.5 rounded-sm ${f.cor}`} /> {f.rotulo}
-                  </span>
-                  <p className="mt-1 text-title font-semibold tabular">{fmt(f.qtd)}</p>
-                  <p className="text-caption text-muted-foreground tabular">{fmtPct(linhas.length ? (f.qtd / linhas.length) * 100 : 0)}</p>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
+        <div className="flex min-w-0 flex-col gap-4 xl:col-span-7">
+          <Card>
+            <CardHeader>
+              <div>
+                <CardTitle>Aging do backlog</CardTitle>
+                <CardDescription>Dias além do prazo regulatório</CardDescription>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="flex h-3 gap-0.5 overflow-hidden rounded-full">
+                {faixas.filter((f) => f.qtd).map((f) => (
+                  <button
+                    key={f.rotulo}
+                    type="button"
+                    onClick={() => abrir("Aging do backlog", f.rotulo, f.notas)}
+                    className={`${f.cor} hover:opacity-80`}
+                    style={{ width: `${(f.qtd / Math.max(1, linhas.length)) * 100}%` }}
+                    title={`${f.rotulo}: ${f.qtd} · clique para ver as notas`}
+                    aria-label={`${f.rotulo}: ver ${f.qtd} notas`}
+                  />
+                ))}
+              </div>
+              <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
+                {faixas.map((f) => (
+                  <li
+                    key={f.rotulo}
+                    {...linhaClicavel(
+                      () => abrir("Aging do backlog", f.rotulo, f.notas),
+                      `${f.rotulo}: ver as notas`,
+                      "rounded-md border p-3 transition-colors hover:border-azul-300 hover:bg-azul-50/40",
+                    )}
+                  >
+                    <span className="flex items-center gap-1.5 text-caption text-muted-foreground">
+                      <span className={`size-2.5 rounded-sm ${f.cor}`} /> {f.rotulo}
+                    </span>
+                    <p className="mt-1 text-title font-semibold tabular">{fmt(f.qtd)}</p>
+                    <p className="text-caption text-muted-foreground tabular">{fmtPct(linhas.length ? (f.qtd / linhas.length) * 100 : 0)}</p>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <div>
+                <CardTitle>Pendência de manutenção</CardTitle>
+                <CardDescription>
+                  {fmt(manutencao.length)} serviços na gerência de Manutenção · multa potencial{" "}
+                  {fmtBRL(manutencao.filter((l) => l.foraPrazo).reduce((a, l) => a + l.valorMulta, 0), true)}
+                </CardDescription>
+              </div>
+            </CardHeader>
+            <CardContent className="max-h-[22rem] overflow-y-auto [scrollbar-gutter:stable]">
+              <ListaBarras
+                itens={contar(manutencao, (l) => l.medida ?? SEM_MEDIDA).map((p) => ({
+                  ...p,
+                  detalhe: `${fmt(manutencao.filter((l) => (l.medida ?? SEM_MEDIDA) === p.chave && l.foraPrazo).length)} fora`,
+                }))}
+                colunaRotulo="10rem"
+                tom="bg-warning"
+                detalheFora
+                onAbrir={(i, soFora) =>
+                  abrir("Pendência de manutenção", i.chave, manutencao.filter((l) => (l.medida ?? SEM_MEDIDA) === i.chave), soFora)
+                }
+              />
+            </CardContent>
+          </Card>
+        </div>
+        <ColunaRolavel className="xl:col-span-5">
+          <Card className={CARTAO_ROLAVEL}>
+            <CardHeader>
+              <div>
+                <CardTitle>Medida pendente (todos os status)</CardTitle>
+                <CardDescription>
+                  {fmt(medidas.length)} medidas diferentes · quantidade e quantas estão fora do prazo
+                </CardDescription>
+              </div>
+            </CardHeader>
+            <CardContent className={CONTEUDO_ROLAVEL}>
+              <ListaBarras
+                itens={medidas.map((m) => ({ ...m, detalhe: `${fmt(fora.filter((l) => (l.medida ?? SEM_MEDIDA) === m.chave).length)} fora` }))}
+                colunaRotulo="16rem"
+                detalheFora
+                onAbrir={(i, soFora) => abrir("Medida pendente", i.chave, linhas.filter((l) => (l.medida ?? SEM_MEDIDA) === i.chave), soFora)}
+              />
+            </CardContent>
+          </Card>
+        </ColunaRolavel>
       </section>
 
       <Card>
@@ -449,45 +453,49 @@ export function PaginaBacklog({ dados }: { dados: DadosBacklog }) {
       <PopupNota nota={notaAberta} dataBase={dados.dataBase} onFechar={() => setNotaAberta(null)} />
       <PopupGrupo grupo={grupo} dataBase={dados.dataBase} onFechar={() => setGrupo(null)} />
 
-      <section className="grid gap-4 xl:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <div>
-              <CardTitle>Fora do prazo por município</CardTitle>
-              <CardDescription>Quantidade e multa potencial · 10 maiores</CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <ListaBarras
-              itens={soma(fora, (l) => l.municipio, (l) => l.valorMulta)
-                .slice(0, 10)
-                .map((m) => ({ chave: nomeMunicipio(m.chave), id: m.chave, valor: m.valor, detalhe: `${fora.filter((l) => l.municipio === m.chave).length} notas` }))}
-              formato={(v) => fmtBRL(v, true)}
-              colunaRotulo="11rem"
-              tom="bg-destructive"
-              onAbrir={(i) => abrir("Fora do prazo por município", i.chave, linhas.filter((l) => l.municipio === i.id), true)}
-            />
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <div>
-              <CardTitle>Backlog por serviço</CardTitle>
-              <CardDescription>Pendentes · participação fora do prazo</CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <ListaBarras
-              itens={contar(linhas, (l) => l.servico).map((s) => {
-                const f = fora.filter((l) => l.servico === s.chave).length;
-                return { ...s, detalhe: `${fmtPct((f / s.valor) * 100)} fora` };
-              })}
-              colunaRotulo="16rem"
-              detalheFora
-              onAbrir={(i, soFora) => abrir("Backlog por serviço", i.chave, linhas.filter((l) => l.servico === i.chave), soFora)}
-            />
-          </CardContent>
-        </Card>
+      <section className="grid gap-4 xl:grid-cols-12">
+        <div className="flex min-w-0 flex-col xl:col-span-5">
+          <Card className="xl:flex-1">
+            <CardHeader>
+              <div>
+                <CardTitle>Fora do prazo por município</CardTitle>
+                <CardDescription>Quantidade e multa potencial · 10 maiores</CardDescription>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <ListaBarras
+                itens={soma(fora, (l) => l.municipio, (l) => l.valorMulta)
+                  .slice(0, 10)
+                  .map((m) => ({ chave: nomeMunicipio(m.chave), id: m.chave, valor: m.valor, detalhe: `${fora.filter((l) => l.municipio === m.chave).length} notas` }))}
+                formato={(v) => fmtBRL(v, true)}
+                colunaRotulo="11rem"
+                tom="bg-destructive"
+                onAbrir={(i) => abrir("Fora do prazo por município", i.chave, linhas.filter((l) => l.municipio === i.id), true)}
+              />
+            </CardContent>
+          </Card>
+        </div>
+        <ColunaRolavel className="xl:col-span-7 xl:min-h-0">
+          <Card className={CARTAO_ROLAVEL}>
+            <CardHeader>
+              <div>
+                <CardTitle>Backlog por serviço</CardTitle>
+                <CardDescription>Pendentes · participação fora do prazo · {fmt(new Set(linhas.map((l) => l.servico)).size)} serviços</CardDescription>
+              </div>
+            </CardHeader>
+            <CardContent className={CONTEUDO_ROLAVEL}>
+              <ListaBarras
+                itens={contar(linhas, (l) => l.servico).map((s) => {
+                  const f = fora.filter((l) => l.servico === s.chave).length;
+                  return { ...s, detalhe: `${fmtPct((f / s.valor) * 100)} fora` };
+                })}
+                colunaRotulo="16rem"
+                detalheFora
+                onAbrir={(i, soFora) => abrir("Backlog por serviço", i.chave, linhas.filter((l) => l.servico === i.chave), soFora)}
+              />
+            </CardContent>
+          </Card>
+        </ColunaRolavel>
       </section>
     </>
   );

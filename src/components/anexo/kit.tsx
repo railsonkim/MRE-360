@@ -6,7 +6,10 @@ import { cn } from "@/lib/utils";
 export const fmt = (n: number) => n.toLocaleString("pt-BR");
 export const fmtPct = (v: number) => `${v.toFixed(1).replace(".", ",")}%`;
 export const fmtBRL = (v: number, compacto = false) =>
-  compacto && Math.abs(v) >= 1000
+  // "mi" acima de 1 milhão: mantém o número numa linha nos cartões de indicador (sem vão nos vizinhos).
+  compacto && Math.abs(v) >= 1_000_000
+    ? `R$ ${(v / 1_000_000).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} mi`
+    : compacto && Math.abs(v) >= 1000
     ? `R$ ${(v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mil`
     : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: compacto ? 0 : 2 });
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -137,3 +140,16 @@ export function TituloSecao({ titulo, descricao }: { titulo: string; descricao?:
     </div>
   );
 }
+
+/**
+ * Coluna de lista longa ao lado de cartões curtos: no desktop (xl) a altura da linha passa a ser a
+ * da coluna vizinha, o cartão ocupa essa altura e a lista rola por dentro, sem deixar vão branco
+ * embaixo do vizinho. Em telas menores (colunas empilhadas) a lista fica com altura limitada e rolagem própria,
+ * para não virar uma página enorme.
+ * Use com CARTAO_ROLAVEL no Card e CONTEUDO_ROLAVEL no CardContent.
+ */
+export function ColunaRolavel({ className, children }: { className?: string; children: React.ReactNode }) {
+  return <div className={cn("relative min-w-0 xl:min-h-[24rem]", className)}>{children}</div>;
+}
+export const CARTAO_ROLAVEL = "xl:absolute xl:inset-0";
+export const CONTEUDO_ROLAVEL = "max-h-[28rem] overflow-y-auto [scrollbar-gutter:stable] xl:max-h-none xl:min-h-0 xl:flex-1";
